@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <title>Вход — Cleaning AIS</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="page">
+    <section class="card card-narrow">
+      <p class="brand">Cleaning AIS</p>
+      <h1>Вход в систему</h1>
+      <p class="subtitle">Введите логин и пароль, чтобы открыть рабочий кабинет.</p>
+
+      <form id="login-form" class="form" autocomplete="on" novalidate>
+        <div class="field">
+          <label for="username">Логин</label>
+          <input id="username" name="username" type="text" autocomplete="username" required maxlength="64" placeholder="Например, manager">
+        </div>
+        <div class="field">
+          <label for="password">Пароль</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Введите пароль">
+        </div>
+        <button id="login-submit" class="btn btn-primary" type="submit">Войти</button>
+        <p id="login-message" class="message message-muted" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <title>Кабинет клинера — Cleaning AIS</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="page-top">
+    <div class="container">
+      <div class="topbar">
+        <div>
+          <p class="brand">Cleaning AIS</p>
+          <h1>Кабинет клинера</h1>
+        </div>
+        <div class="topbar-row">
+          <div class="user-meta">
+            <div id="user-name" class="user-name">Загрузка...</div>
+            <div id="user-role" class="user-role">Клинер</div>
+          </div>
+          <button id="logout-btn" class="btn btn-secondary" type="button">Выйти</button>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2>Валюты и отображение</h2>
+            <p class="subtitle" style="margin-bottom:0;">Переключатель меняет только отображение сумм на странице.</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Валюта отображения</label>
+          <div id="currency-switcher" class="currency-switcher" aria-label="Переключатель валют"></div>
+        </div>
+
+        <div class="rate-display" style="margin-top:16px;">
+          <div class="rate-item">
+            <span class="rate-label">Текущий курс</span>
+            <div id="rate-value" class="rate-value">—</div>
+            <p id="rate-status" class="message message-muted">Загрузка...</p>
+            <p id="rate-updated" class="message message-muted"></p>
+          </div>
+          <div class="rate-item">
+            <span class="rate-label">Пример суммы (демонстрация)</span>
+            <div id="example-amount" class="rate-value">—</div>
+            <p class="message message-muted">Базовый пример: 10 000 ₸</p>
+          </div>
+        </div>
+
+        <p id="page-message" class="message message-muted" aria-live="polite"></p>
+        <p class="footer-note">Изменение курсов доступно только руководителю.</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/cleaner.js"></script>
+</body>
+</html>

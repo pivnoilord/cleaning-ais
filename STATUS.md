@@ -1,0 +1,43 @@
+# STATUS — cleaning-ais (Этап 1)
+
+## Статус
+- APPROVED (qa-reviewer, свежий контекст, 0 BLOCKER); живой прогон на PostgreSQL 17 пройден; проект готов к коммиту и публикации.
+
+## Что готово
+- Проект `C:\workai\office\projects\cleaning-ais` (git init, локальный git user `pivnoilord`); `.gitignore`, `.env.example` (без секретов), Maven Wrapper (`only-script`), `pom.xml`, CI workflow.
+- Flyway V1 (`users`) и V2 (`currencies`, `currency_rates`, 5 валют).
+- Spring Security: форма входа, CSRF cookie `XSRF-TOKEN` (JS-readable) + заголовок `X-XSRF-TOKEN`, JSON 401/403 для `/api/**`, редирект гостя на `/login`, 403 для чужой роли; auth API `/api/auth/csrf`, `/api/auth/login`, `/api/auth/logout`, `/api/me`.
+- Кабинеты `/manager` и `/cleaner`; переключатель валют (только отображение); форма и история курсов для руководителя.
+- Демо-сид `manager`/`cleaner` (BCrypt, пароли из env, без дублей/сброса).
+- Документация: `README.md`, `docs/api.md`, `docs/schema.md`, `docs/defense.md`.
+- Тесты (H2, PostgreSQL mode): 15 тестов, 0 падений/ошибок.
+- Исправлено по итогам живого прогона:
+  - `ApiExceptionHandler`: отсутствующий/неподдерживаемый `Content-Type` на `POST /api/currencies/{code}/rates` → `415` JSON; нечитаемый JSON → `400` JSON (было `500`). Добавлен тест.
+  - `CurrencyService.setRate`: `effectiveAt` обрезается до микросекунд (совпадает с PostgreSQL `TIMESTAMP` и последующими GET). Добавлены проверки в тест.
+- Финальный verify (JDK 21, после правок): `BUILD SUCCESS`, Tests run: 15, Failures: 0, Errors: 0, Skipped: 0.
+
+## Живой прогон (PostgreSQL 17.12, JDK 21, факты)
+- Запуск: собранный JAR, `SPRING_PROFILES_ACTIVE=local`, `APP_DEMO_SEED=true`, одноразовые пароли демо-пользователей только в env процесса (в отчёт не выводились).
+- Старт приложения подтверждён; профиль `local`; в логе нет `ERROR`.
+- Flyway: V1 и V2 — `success`; таблицы `users`, `currencies`, `currency_rates`, `flyway_schema_history` созданы.
+- Гость: `/`, `/manager`, `/cleaner`, `/manager.html`, `/cleaner.html` → 302 на `/login` (`Cache-Control: no-store`); `/api/me`, `/api/currencies` → 401 JSON (`Требуется аутентификация`, no-store); `/login.html` → 200.
+- `GET /api/auth/csrf` (свежая сессия): 204, no-store, `Set-Cookie: XSRF-TOKEN=...` без `HttpOnly`.
+- Вход без CSRF → 403 JSON (`Доступ запрещён`); неверный пароль с CSRF → 401 JSON (`Неверный логин или пароль`); сессия не создаётся.
+- Вход `manager` и `cleaner`: 204, no-store; `/api/me` возвращает `login`/`role` без хешей и паролей.
+- Роли: `manager` → `/manager` редирект на `/manager.html`, `/cleaner*` → 403 HTML; `cleaner` → `/cleaner` → `/cleaner.html`, `/api/currencies` → 200 (видит курс USD 455.25), `/manager*` → 403 HTML, `/api/currencies/USD/history` → 403 JSON, `POST /api/currencies/EUR/rates` → 403 JSON.
+- Валюты: 5 записей в порядке `KZT,RUB,USD,EUR,CNY`; `KZT` — `base=true`, `currentKztPerUnit=1`, `effectiveAt=null`; остальные до установки курса — `rateSet=false`, значения `null`.
+- Курсы: `POST /api/currencies/USD/rates` без CSRF → 403; JSON `{"kztPerUnit":450.50}` → 200; form `kztPerUnit=455.25` → 200; id возрастают, `changedByLogin=manager`; `effectiveAt` из POST совпадает с `GET /api/currencies` и `/history`; история от новых к старым; текущий USD = 455.25.
+- Валидация: `KZT` → 400; `0` → 400; пустая форма → 400; без `Content-Type` → 415 JSON; битый JSON → 400 JSON; неизвестный код → 404 JSON; лишние записи не созданы.
+- Logout: без CSRF → 403 (сессия жива), с CSRF → 204; после logout `/api/me` → 401.
+- В БД: 2 активных пользователя (`manager`/`MANAGER`, `cleaner`/`CLEANER`), пароли — BCrypt (60 символов); 5 валют; 2 курса USD с автором `manager`.
+- Утечки: пароли и BCrypt-хеши не встречаются в HTTP-ответах.
+- Очистка: процесс остановлен (`taskkill /PID ... /T /F`), PID отсутствует, порт 8080 закрыт; тестовые пользователи и курсы удалены (`users|rates|currencies|flyway = 0|0|5|2`), схема и Flyway сохранены.
+
+## Что дальше
+- Один commit `feat: вход, стартовые кабинеты и валютные настройки`; `gh repo create cleaning-ais --public --source=. --remote=origin --push`.
+- Этапы 2+ — по отдельному ТЗ.
+
+## Вердикт QA
+- До живого прогона (qa-reviewer, свежий контекст): `FIX` — 1 BLOCKER (живой запуск на PostgreSQL 17 не подтверждён), 4 NIT (2 исправлены: мёртвый метод в тесте, неиспользуемый import; остались 2 минорных: нет отдельного MockMvc-теста на redirect гостя со страниц на `/login`, мелкая обработка non-API exception).
+- Повторная приёмка (qa-reviewer, свежий контекст): **APPROVED**, 0 BLOCKER. Живой прогон на PostgreSQL 17 и оба исправления подтверждены по коду, тестам и санитизированному отчёту; verify 15/0/0/0.
+- NIT (не блокируют, на будущее): (1) `kztPerUnit=abc` в form → 500 вместо 400 (`MethodArgumentTypeMismatchException`); (2) общий `Exception`-handler маскирует часть штатных web-ошибок; (3) нет MockMvc-теста на redirect гостя со страниц; (4) неиспользуемые импорты в `CurrencyRateRepository`; (5) гигиена логов/`target` в рабочей копии.

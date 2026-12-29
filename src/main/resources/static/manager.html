@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <title>Кабинет руководителя — Cleaning AIS</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="page-top">
+    <div class="container">
+      <div class="topbar">
+        <div>
+          <p class="brand">Cleaning AIS</p>
+          <h1>Кабинет руководителя</h1>
+        </div>
+        <div class="topbar-row">
+          <div class="user-meta">
+            <div id="user-name" class="user-name">Загрузка...</div>
+            <div id="user-role" class="user-role">Руководитель</div>
+          </div>
+          <button id="logout-btn" class="btn btn-secondary" type="button">Выйти</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h2>Валюты и отображение</h2>
+              <p class="subtitle" style="margin-bottom:0;">Переключатель меняет только отображение сумм на странице.</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Валюта отображения</label>
+            <div id="currency-switcher" class="currency-switcher" aria-label="Переключатель валют"></div>
+          </div>
+
+          <div class="rate-display" style="margin-top:16px;">
+            <div class="rate-item">
+              <span class="rate-label">Текущий курс</span>
+              <div id="rate-value" class="rate-value">—</div>
+              <p id="rate-status" class="message message-muted">Загрузка...</p>
+              <p id="rate-updated" class="message message-muted"></p>
+            </div>
+            <div class="rate-item">
+              <span class="rate-label">Пример суммы (демонстрация)</span>
+              <div id="example-amount" class="rate-value">—</div>
+              <p class="message message-muted">Базовый пример: 10 000 ₸</p>
+            </div>
+          </div>
+
+          <div id="rate-form-section" style="margin-top:18px;">
+            <h2>Ручной ввод курса</h2>
+            <p class="subtitle" style="margin-bottom:10px;">Укажите, сколько тенге стоит 1 единица выбранной валюты.</p>
+            <form id="rate-form" class="inline-form">
+              <div class="field">
+                <label for="rate-input">Курс для <span id="rate-currency-label">валюты</span> (KZT за 1 единицу)</label>
+                <input id="rate-input" name="kztPerUnit" type="text" inputmode="decimal" placeholder="Например, 495.50000000" required>
+              </div>
+              <button class="btn btn-primary" type="submit">Сохранить курс</button>
+            </form>
+            <p id="rate-message" class="message message-muted" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h2 id="history-title">История курсов</h2>
+              <p class="subtitle" style="margin-bottom:0;">Сохраняются все изменения курса.</p>
+            </div>
+          </div>
+
+          <div id="history-empty" class="empty-state" style="display:none;">История пока пуста.</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Дата и время</th>
+                  <th>Курс</th>
+                  <th>Кто изменил</th>
+                </tr>
+              </thead>
+              <tbody id="history-body">
+              </tbody>
+            </table>
+          </div>
+          <p class="footer-note">KZT — базовая валюта. Её курс фиксирован: 1 KZT = 1 KZT.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/manager.js"></script>
+</body>
+</html>
