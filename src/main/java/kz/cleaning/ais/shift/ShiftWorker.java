@@ -1,0 +1,4 @@
+package kz.cleaning.ais.shift;
+import jakarta.persistence.*; import kz.cleaning.ais.user.User; import java.math.BigDecimal;
+@Entity @Table(name="shift_workers", uniqueConstraints=@UniqueConstraint(columnNames={"shift_id","worker_id"}))
+public class ShiftWorker { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="shift_id") private Shift shift; @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="worker_id") private User worker; @Column(name="hourly_rate_snapshot",nullable=false,precision=12,scale=2) private BigDecimal hourlyRateSnapshot; protected ShiftWorker(){} public ShiftWorker(Shift s,User w,BigDecimal r){shift=s;worker=w;hourlyRateSnapshot=r;} public Long getId(){return id;} public Shift getShift(){return shift;} public User getWorker(){return worker;} public BigDecimal getHourlyRateSnapshot(){return hourlyRateSnapshot;} }

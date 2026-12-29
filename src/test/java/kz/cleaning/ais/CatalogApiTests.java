@@ -579,7 +579,7 @@ class CatalogApiTests {
 
     @Test
     void flywayV3MigrationApplied() {
-        for (String table : List.of("clients", "contracts", "cleaning_objects")) {
+        for (String table : List.of("clients", "contracts", "cleaning_objects", "shifts", "shift_workers")) {
             Integer count = jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM information_schema.tables WHERE LOWER(table_name) = ?",
                     Integer.class, table);
@@ -587,7 +587,7 @@ class CatalogApiTests {
         }
 
         Integer applied = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '3' AND success = TRUE",
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '4' AND success = TRUE",
                 Integer.class);
         assertThat(applied).as("Flyway migration V3 must be recorded as successful").isEqualTo(1);
     }
