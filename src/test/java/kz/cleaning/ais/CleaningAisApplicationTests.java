@@ -354,6 +354,19 @@ class CleaningAisApplicationTests {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.error", notNullValue()));
 
+        // non-numeric form value kztPerUnit=abc -> 400 JSON (not 500)
+        Csrf csrf4 = fetchCsrfForSession(manager.session());
+        mockMvc.perform(post("/api/currencies/EUR/rates")
+                        .session(manager.session())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("kztPerUnit", "abc")
+                        .cookie(csrf4.cookie)
+                        .header("X-XSRF-TOKEN", csrf4.token))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.error", notNullValue()))
+                .andExpect(jsonPath("$.error", containsString("kztPerUnit")));
+
         assertThat(currencyRateRepository.count()).isZero();
     }
 

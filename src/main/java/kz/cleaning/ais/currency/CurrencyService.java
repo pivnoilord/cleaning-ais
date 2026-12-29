@@ -60,6 +60,18 @@ public class CurrencyService {
         return result;
     }
 
+    @Transactional(readOnly = true)
+    public CurrentRate currentRate(String currencyCode) {
+        String normalizedCode = normalizeCode(currencyCode);
+        Currency currency = getCurrencyOrThrow(normalizedCode);
+        if (currency.isBase() || BASE_CURRENCY.equals(currency.getCode())) {
+            return new CurrentRate(true, BigDecimal.ONE, null);
+        }
+        return currencyRateRepository.findTopByCurrencyCodeOrderByEffectiveAtDescIdDesc(currency.getCode())
+                .map(rate -> new CurrentRate(true, rate.getKztPerUnit(), rate.getEffectiveAt()))
+                .orElseGet(() -> new CurrentRate(false, null, null));
+    }
+
     @Transactional
     public CurrencyRateView setRate(String code, BigDecimal kztPerUnit, String changedByLogin) {
         if (kztPerUnit == null || kztPerUnit.compareTo(BigDecimal.ZERO) <= 0) {

@@ -25,77 +25,279 @@
         </div>
       </div>
 
-      <div class="grid">
-        <section class="section">
-          <div class="section-header">
-            <div>
-              <h2>Валюты и отображение</h2>
-              <p class="subtitle" style="margin-bottom:0;">Переключатель меняет только отображение сумм на странице.</p>
-            </div>
-          </div>
+      <div class="tabs" role="tablist" aria-label="Разделы кабинета руководителя">
+        <button id="tab-btn-currencies" class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="tab-currencies" data-tab="currencies">Валюты</button>
+        <button id="tab-btn-clients" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-clients" data-tab="clients" tabindex="-1">Клиенты</button>
+        <button id="tab-btn-contracts" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-contracts" data-tab="contracts" tabindex="-1">Договоры</button>
+        <button id="tab-btn-objects" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-objects" data-tab="objects" tabindex="-1">Объекты</button>
+      </div>
 
-          <div class="field">
-            <label>Валюта отображения</label>
-            <div id="currency-switcher" class="currency-switcher" aria-label="Переключатель валют"></div>
-          </div>
-
-          <div class="rate-display" style="margin-top:16px;">
-            <div class="rate-item">
-              <span class="rate-label">Текущий курс</span>
-              <div id="rate-value" class="rate-value">—</div>
-              <p id="rate-status" class="message message-muted">Загрузка...</p>
-              <p id="rate-updated" class="message message-muted"></p>
-            </div>
-            <div class="rate-item">
-              <span class="rate-label">Пример суммы (демонстрация)</span>
-              <div id="example-amount" class="rate-value">—</div>
-              <p class="message message-muted">Базовый пример: 10 000 ₸</p>
-            </div>
-          </div>
-
-          <div id="rate-form-section" style="margin-top:18px;">
-            <h2>Ручной ввод курса</h2>
-            <p class="subtitle" style="margin-bottom:10px;">Укажите, сколько тенге стоит 1 единица выбранной валюты.</p>
-            <form id="rate-form" class="inline-form">
-              <div class="field">
-                <label for="rate-input">Курс для <span id="rate-currency-label">валюты</span> (KZT за 1 единицу)</label>
-                <input id="rate-input" name="kztPerUnit" type="text" inputmode="decimal" placeholder="Например, 495.50000000" required>
+      <div id="tab-currencies" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-currencies">
+        <div class="grid">
+          <section class="section">
+            <div class="section-header">
+              <div>
+                <h2>Валюты и отображение</h2>
+                <p class="subtitle" style="margin-bottom:0;">Переключатель меняет только отображение сумм на странице.</p>
               </div>
-              <button class="btn btn-primary" type="submit">Сохранить курс</button>
-            </form>
-            <p id="rate-message" class="message message-muted" aria-live="polite"></p>
-          </div>
-        </section>
-
-        <section class="section">
-          <div class="section-header">
-            <div>
-              <h2 id="history-title">История курсов</h2>
-              <p class="subtitle" style="margin-bottom:0;">Сохраняются все изменения курса.</p>
             </div>
-          </div>
 
-          <div id="history-empty" class="empty-state" style="display:none;">История пока пуста.</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Дата и время</th>
-                  <th>Курс</th>
-                  <th>Кто изменил</th>
-                </tr>
-              </thead>
-              <tbody id="history-body">
-              </tbody>
-            </table>
-          </div>
-          <p class="footer-note">KZT — базовая валюта. Её курс фиксирован: 1 KZT = 1 KZT.</p>
-        </section>
+            <div class="field">
+              <label>Валюта отображения</label>
+              <div id="currency-switcher" class="currency-switcher" aria-label="Переключатель валют"></div>
+            </div>
+
+            <div class="rate-display" style="margin-top:16px;">
+              <div class="rate-item">
+                <span class="rate-label">Текущий курс</span>
+                <div id="rate-value" class="rate-value">—</div>
+                <p id="rate-status" class="message message-muted">Загрузка...</p>
+                <p id="rate-updated" class="message message-muted"></p>
+              </div>
+              <div class="rate-item">
+                <span class="rate-label">Пример суммы (демонстрация)</span>
+                <div id="example-amount" class="rate-value">—</div>
+                <p class="message message-muted">Базовый пример: 10 000 ₸</p>
+              </div>
+            </div>
+
+            <div id="rate-form-section" style="margin-top:18px;">
+              <h2>Ручной ввод курса</h2>
+              <p class="subtitle" style="margin-bottom:10px;">Укажите, сколько тенге стоит 1 единица выбранной валюты.</p>
+              <form id="rate-form" class="inline-form">
+                <div class="field">
+                  <label for="rate-input">Курс для <span id="rate-currency-label">валюты</span> (KZT за 1 единицу)</label>
+                  <input id="rate-input" name="kztPerUnit" type="text" inputmode="decimal" placeholder="Например, 495.50000000" required>
+                </div>
+                <button class="btn btn-primary" type="submit">Сохранить курс</button>
+              </form>
+              <p id="rate-message" class="message message-muted" aria-live="polite"></p>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="section-header">
+              <div>
+                <h2 id="history-title">История курсов</h2>
+                <p class="subtitle" style="margin-bottom:0;">Сохраняются все изменения курса.</p>
+              </div>
+            </div>
+
+            <div id="history-empty" class="empty-state" style="display:none;">История пока пуста.</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Дата и время</th>
+                    <th>Курс</th>
+                    <th>Кто изменил</th>
+                  </tr>
+                </thead>
+                <tbody id="history-body">
+                </tbody>
+              </table>
+            </div>
+            <p class="footer-note">KZT — базовая валюта. Её курс фиксирован: 1 KZT = 1 KZT.</p>
+          </section>
+        </div>
+      </div>
+
+      <div id="tab-clients" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-clients" hidden>
+        <div class="stack">
+          <section class="section">
+            <h2>Клиенты</h2>
+            <p class="subtitle" style="margin-bottom:12px;">Создание и редактирование клиентов компании.</p>
+            <form id="client-form" class="form" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="client-name">Название клиента</label>
+                  <input id="client-name" name="name" type="text" autocomplete="off" placeholder="Например, ООО «Ромашка»">
+                </div>
+                <div class="field">
+                  <label for="client-phone">Телефон</label>
+                  <input id="client-phone" name="phone" type="text" autocomplete="off" placeholder="Необязательно">
+                </div>
+                <div class="field">
+                  <label for="client-email">Email</label>
+                  <input id="client-email" name="email" type="text" inputmode="email" autocomplete="off" placeholder="Необязательно">
+                </div>
+              </div>
+              <div class="actions-row">
+                <button id="client-submit" class="btn btn-primary" type="submit">Создать клиента</button>
+                <button id="client-cancel" class="btn btn-secondary" type="button" hidden>Отмена</button>
+              </div>
+              <p id="client-message" class="message message-muted" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="section">
+            <div class="section-header">
+              <div>
+                <h2>Список клиентов</h2>
+                <p class="subtitle" style="margin-bottom:0;">Контакты клиентов для договоров и объектов.</p>
+              </div>
+            </div>
+            <div id="clients-empty" class="empty-state" hidden>Клиентов пока нет.</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Название</th>
+                    <th>Телефон</th>
+                    <th>Email</th>
+                    <th>Действие</th>
+                  </tr>
+                </thead>
+                <tbody id="clients-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div id="tab-contracts" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-contracts" hidden>
+        <div class="stack">
+          <section class="section">
+            <h2>Договоры</h2>
+            <p class="subtitle" style="margin-bottom:12px;">Договор привязан к клиенту и определяет валюту цен объектов.</p>
+            <form id="contract-form" class="form" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="contract-client">Клиент</label>
+                  <select id="contract-client" name="clientId"></select>
+                </div>
+                <div class="field">
+                  <label for="contract-number">Номер договора</label>
+                  <input id="contract-number" name="number" type="text" autocomplete="off" placeholder="Например, D-001">
+                </div>
+                <div class="field">
+                  <label for="contract-currency">Валюта договора</label>
+                  <select id="contract-currency" name="currencyCode"></select>
+                </div>
+                <div class="field">
+                  <label for="contract-starts-on">Дата начала</label>
+                  <input id="contract-starts-on" name="startsOn" type="date">
+                </div>
+                <div class="field">
+                  <label for="contract-ends-on">Дата окончания</label>
+                  <input id="contract-ends-on" name="endsOn" type="date">
+                </div>
+              </div>
+              <div class="actions-row">
+                <button id="contract-submit" class="btn btn-primary" type="submit">Создать договор</button>
+                <button id="contract-cancel" class="btn btn-secondary" type="button" hidden>Отмена</button>
+              </div>
+              <p id="contract-message" class="message message-muted" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="section">
+            <div class="section-header">
+              <div>
+                <h2>Список договоров</h2>
+                <p class="subtitle" style="margin-bottom:0;">Валюта договора используется для цены выхода объектов.</p>
+              </div>
+            </div>
+            <div id="contracts-empty" class="empty-state" hidden>Договоров пока нет.</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Номер</th>
+                    <th>Клиент</th>
+                    <th>Валюта</th>
+                    <th>Период</th>
+                    <th>Объектов</th>
+                    <th>Действие</th>
+                  </tr>
+                </thead>
+                <tbody id="contracts-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div id="tab-objects" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-objects" hidden>
+        <div class="stack">
+          <section class="section">
+            <h2>Объекты уборки</h2>
+            <p class="subtitle" style="margin-bottom:12px;">Цена выхода задаётся в валюте договора; эквивалент в KZT считается по текущему курсу.</p>
+            <form id="object-form" class="form" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="object-contract">Договор</label>
+                  <select id="object-contract" name="contractId"></select>
+                </div>
+                <div class="field">
+                  <label for="object-name">Название объекта</label>
+                  <input id="object-name" name="name" type="text" autocomplete="off" placeholder="Например, Бизнес-центр «Астана»">
+                </div>
+                <div class="field">
+                  <label for="object-address">Адрес</label>
+                  <input id="object-address" name="address" type="text" autocomplete="off" placeholder="Город, улица, дом">
+                </div>
+                <div class="field">
+                  <label for="object-area">Площадь, м²</label>
+                  <input id="object-area" name="areaSqm" type="text" inputmode="decimal" autocomplete="off" placeholder="Необязательно">
+                </div>
+                <div class="field">
+                  <label for="object-exit-price">Цена выхода</label>
+                  <input id="object-exit-price" name="exitPrice" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 150.00">
+                  <span id="object-currency-hint" class="hint">Валюта договора: выберите договор</span>
+                </div>
+              </div>
+              <div class="actions-row">
+                <button id="object-submit" class="btn btn-primary" type="submit">Создать объект</button>
+                <button id="object-cancel" class="btn btn-secondary" type="button" hidden>Отмена</button>
+              </div>
+              <p id="object-message" class="message message-muted" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="section">
+            <div class="section-header">
+              <div>
+                <h2>Список объектов</h2>
+                <p class="subtitle" style="margin-bottom:0;">Эквивалент в KZT показывается только при заданном курсе валюты договора.</p>
+              </div>
+            </div>
+            <div id="objects-empty" class="empty-state" hidden>Объектов пока нет.</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Объект и адрес</th>
+                    <th>Клиент</th>
+                    <th>Договор</th>
+                    <th>Цена выхода</th>
+                    <th>Эквивалент в KZT</th>
+                    <th>Действие</th>
+                  </tr>
+                </thead>
+                <tbody id="objects-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="object-card" class="section card-panel" hidden aria-live="polite">
+            <div class="section-header">
+              <div>
+                <h2>Карточка объекта</h2>
+                <p class="subtitle" style="margin-bottom:0;">Полные данные по объекту, договору, клиенту и расчёту в KZT.</p>
+              </div>
+              <button id="object-card-close" class="btn btn-secondary btn-small" type="button">Закрыть карточку</button>
+            </div>
+            <div id="object-card-content" class="card-grid"></div>
+          </section>
+        </div>
       </div>
     </div>
   </main>
 
   <script src="/js/api.js"></script>
   <script src="/js/manager.js"></script>
+  <script src="/js/catalog.js"></script>
 </body>
 </html>
