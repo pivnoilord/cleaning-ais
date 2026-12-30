@@ -207,4 +207,64 @@ public class ShiftController {
         check(qty.signum()>0 && qty.scale()<=3 && qty.compareTo(BigDecimal.TEN.pow(9))<0,"Проверьте количество");
         check(db.update("insert into material_usage(shift_id,material_id,qty,price,recorded_by) select ?,id,?,kzt,? from materials where id=?",id,qty,uid(p),materialId)==1,"Нет материала");
     }
+
+    static class Totals {
+        BigDecimal income=BigDecimal.ZERO,labor=BigDecimal.ZERO,materials=BigDecimal.ZERO;
+        void print(Map<String,Object> row,BigDecimal fx){
+            var cost=labor.add(materials);
+            var profit=income.subtract(cost);
+            row.put("income",income.divide(fx,2,HALF_UP));
+            row.put("labor",labor.divide(fx,2,HALF_UP));
+            row.put("materials",materials.divide(fx,2,HALF_UP));
+            row.put("cost",cost.divide(fx,2,HALF_UP));
+            row.put("profit",profit.divide(fx,2,HALF_UP));
+            row.put("percent",cost.signum()==0?null:profit.movePointRight(2).divide(cost,2,HALF_UP));
+        }
+    }
+    @GetMapping("/manager/report")
+    public Map<String,Object> report(@RequestParam(required=false) LocalDateTime from,
+            @RequestParam(required=false) LocalDateTime to,@RequestParam(required=false) Long objectId,
+            @RequestParam(defaultValue="KZT") String currency){
+        var fx=fx(currency);
+        var rows=calendar(from,to,objectId);
+        var sum=new Totals();
+        for(var row:rows){
+            var t=new Totals();
+            if("APPROVED".equals(row.get("status"))) t.income=(BigDecimal)row.get("exit_price_kzt");
+            var people=db.queryForList("select w.id,u.full_name as name,w.hourly_rate_snapshot as rate from shift_workers w join users u on u.id=w.worker_id where shift_id=?",row.get("id"));
+            for(var person:people){
+                var times=db.queryForList("select started_at,ended_at from work_logs where shift_worker_id=? and ended_at is not null",person.get("id"));
+                BigDecimal seconds=BigDecimal.ZERO;
+                for(var log:times){
+                    var start=((java.sql.Timestamp)log.get("started_at")).toLocalDateTime();
+                    var end=((java.sql.Timestamp)log.get("ended_at")).toLocalDateTime();
+                    seconds=seconds.add(BigDecimal.valueOf(Duration.between(start,end).toNanos(),9));
+                }
+                var rate=(BigDecimal)person.get("rate");
+                var amount=seconds.multiply(rate).divide(BigDecimal.valueOf(3600),2,HALF_UP);
+                person.put("hours",seconds.divide(BigDecimal.valueOf(3600),6,HALF_UP));
+                person.put("rate",rate.divide(fx,2,HALF_UP));
+                person.put("amount",amount.divide(fx,2,HALF_UP));
+                t.labor=t.labor.add(amount);
+            }
+            var items=db.queryForList("select m.name,m.unit,a.qty,a.price from material_usage a join materials m on m.id=a.material_id where shift_id=?",row.get("id"));
+            for(var item:items){
+                var price=(BigDecimal)item.get("price");
+                var amount=price.multiply((BigDecimal)item.get("qty")).setScale(2,HALF_UP);
+                item.put("price",price.divide(fx,2,HALF_UP));
+                item.put("amount",amount.divide(fx,2,HALF_UP));
+                t.materials=t.materials.add(amount);
+            }
+            row.keySet().retainAll(Set.of("id","object_id","name","starts_at","status"));
+            row.put("people",people);
+            row.put("items",items);
+            t.print(row,fx);
+            sum.income=sum.income.add(t.income);
+            sum.labor=sum.labor.add(t.labor);
+            sum.materials=sum.materials.add(t.materials);
+        }
+        var total=new LinkedHashMap<String,Object>();
+        sum.print(total,fx);
+        return Map.of("rows",rows,"total",total);
+    }
 }
