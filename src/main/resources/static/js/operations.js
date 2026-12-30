@@ -158,6 +158,10 @@
           if (!objects.some(o => String(o.id) === templateId)) templateId = String(objects[0]?.id || "");
           const [workers, shifts, tasks] = await Promise.all([request(manager + "workers"),
             request(manager + "shifts" + query), templateId ? request(manager + "objects/" + templateId + "/tasks") : []]);
+          html += '<div class="overview" aria-label="Смены по выбранным условиям">' +
+            Object.entries(labels).map(([state, title]) =>
+              `<div data-state="${state}"><span>${title}</span><strong>${shifts.filter(s => s.status === state).length}</strong></div>`
+            ).join("") + "</div>";
           html += planning(objects, workers, tasks) + (shifts.map(card).join("") || "<p>Смен по этим условиям нет.</p>");
         }
       }

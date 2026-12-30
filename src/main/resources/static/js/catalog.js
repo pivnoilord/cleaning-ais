@@ -126,6 +126,7 @@
   }
 
   function activateTab(name) {
+    if (location.hash !== "#" + name) history.pushState(null, "", "#" + name);
     tabButtons.forEach(function (btn) {
       var active = btn.getAttribute("data-tab") === name;
       btn.classList.toggle("active", active);
@@ -817,5 +818,11 @@
     await loadObjects();
   }
 
+  function restoreTab() {
+    var name = location.hash.slice(1);
+    activateTab(Object.hasOwn(tabPanels, name) ? name : "work");
+  }
+  window.addEventListener("hashchange", restoreTab);
+  window.addEventListener("DOMContentLoaded", restoreTab);
   init();
 })();

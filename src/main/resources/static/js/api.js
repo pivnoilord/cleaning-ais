@@ -1,6 +1,28 @@
 (function () {
   "use strict";
 
+  const tools = document.querySelector(".login-tools, .topbar-row");
+  if (tools) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "btn btn-secondary theme";
+    function theme(dark) {
+      document.documentElement.classList.toggle("dark", dark);
+      toggle.textContent = dark ? "☀ Светлая" : "☾ Тёмная";
+      toggle.setAttribute("aria-label", "Включить " + (dark ? "светлую" : "тёмную") + " тему");
+    }
+    theme(document.cookie.split("; ").includes("appearance=dark"));
+    toggle.onclick = () => {
+      const dark = !document.documentElement.classList.contains("dark");
+      theme(dark);
+      document.cookie = "appearance=" + (dark ? "dark" : "light") + "; Path=/; SameSite=Lax; Max-Age=31536000";
+    };
+    tools.append(toggle);
+  }
+  document.getElementById("reveal")?.addEventListener("change", function () {
+    document.getElementById("password").type = this.checked ? "text" : "password";
+  });
+
   function getCookie(name) {
     var prefix = name + "=";
     var parts = document.cookie ? document.cookie.split(";") : [];

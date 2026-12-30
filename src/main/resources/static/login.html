@@ -10,20 +10,31 @@
 </head>
 <body>
   <main class="page">
-    <section class="card card-narrow">
+    <aside class="intro">
       <p class="brand">Cleaning AIS</p>
+      <h2>Управление<br>клинингом</h2>
+      <p>Планируйте смены, проверяйте уборку<br>и следите за затратами на объектах.</p>
+      <svg viewBox="0 0 420 228" aria-hidden="true" fill="none" stroke="#a3f2d5" stroke-width="2">
+        <path d="M0 209H420M38 209V99L107 69V209M107 209V33L227 9V209M227 209V70L329 99V209M253 209v-42h42v42"/>
+        <path stroke-width="8" stroke-dasharray="14 15" d="M132 61h80M132 86h80M132 111h80M132 136h80M132 161h80M132 186h80M251 117h63M251 142h63M58 123h40M58 148h40M58 173h40"/>
+        <path fill="#abf4ca" d="M347 13q3 37 36 39-33 4-36 39-4-35-36-39 32-2 36-39ZM393 84q1 17 17 19-16 2-17 19-2-17-17-19 15-2 17-19Z"/>
+      </svg>
+    </aside>
+    <section class="card card-narrow">
+      <div class="login-tools"><span class="brand">Cleaning AIS</span></div>
       <h1>Вход в систему</h1>
       <p class="subtitle">Введите логин и пароль, чтобы открыть рабочий кабинет.</p>
 
       <form id="login-form" class="form" autocomplete="on" novalidate>
         <div class="field">
           <label for="username">Логин</label>
-          <input id="username" name="username" type="text" autocomplete="username" required maxlength="64" placeholder="Например, manager">
+          <input id="username" name="username" type="text" autocomplete="username" required maxlength="64" placeholder="Введите логин">
         </div>
         <div class="field">
           <label for="password">Пароль</label>
           <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="Введите пароль">
         </div>
+        <label class="reveal"><input type="checkbox" id="reveal"> Показать пароль</label>
         <button id="login-submit" class="btn btn-primary" type="submit">Войти</button>
         <p id="login-message" class="message message-muted" aria-live="polite"></p>
       </form>

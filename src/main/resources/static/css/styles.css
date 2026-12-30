@@ -573,3 +573,77 @@ th {
     min-width: 160px;
   }
 }
+
+@media screen {
+  :root {
+    --bg:#f2f6f6; --text:#132e35; --muted:#516872; --primary:#006c5c;
+    --border:#d6e3e2; --shadow:0 5px 20px #16393908;
+  }
+  :root.dark {
+    color-scheme:dark;
+    --bg:#0c191e; --surface:#14272e; --surface-alt:#213942;
+    --text:#edf8f6; --muted:#adc5cc; --border:#35505a;
+    --primary:#76e5c2; --primary-dark:#a1f5d9; --danger:#ff9999;
+  }
+  html, body { background:var(--bg); }
+  .container { max-width:1140px; }
+  .page-top { padding:clamp(12px,3vw,40px); }
+  .topbar-row { gap:10px; }
+  .brand { display:flex; align-items:center; gap:9px; letter-spacing:.08em; font-size:12px; }
+  .brand::before { content:"✦"; background:var(--primary); color:var(--surface); font-size:20px;
+    width:30px; line-height:30px; border-radius:10px 10px 10px 2px; text-align:center; }
+  .intro { display:none; }
+  .page { background:radial-gradient(ellipse at 15% 60%,#1aa58624,transparent 65%); }
+  .card-narrow { padding:clamp(22px,4vw,48px); border-radius:24px; }
+  .login-tools { display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; }
+  .login-tools .brand { margin:0; }
+  .theme { padding:9px 12px; font-size:14px; }
+  .reveal { color:var(--muted); cursor:pointer; font-size:14px; }
+  .reveal input { accent-color:var(--primary); vertical-align:middle; width:17px; height:17px; }
+  .tabs { gap:5px; padding:6px; border:1px solid var(--border); border-radius:16px; background:var(--surface); }
+  .tabs .tab-btn { flex:1 0 auto; border:none; border-radius:10px; min-height:44px; }
+  .overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:12px; }
+  .overview div { background:var(--surface); padding:16px; border:1px solid var(--border); border-radius:14px; }
+  .overview span { color:var(--muted); font-size:14px; }
+  .overview strong { display:block; font-size:30px; margin-top:6px; }
+  .overview span::before { content:""; display:inline-block; background:#8298ac; width:9px; height:9px; border-radius:50%; margin-right:7px; }
+  [data-state=IN_PROGRESS] span::before { background:#478eea; }
+  [data-state=SUBMITTED] span::before { background:#9870dc; }
+  [data-state=REWORK] span::before { background:#ec9734; }
+  [data-state=APPROVED] span::before { background:#13af84; }
+  .operations details + details { border-top:1px solid var(--border); }
+  .operations article h3 { margin:0; }
+  .operations article p { line-height:1.55; }
+  .dark :is(.field input,.field select,.currency-btn,.tab-btn,th,.btn-secondary,.rate-item,.info-block,.operations .op-state) {
+    background:var(--surface-alt); color:var(--text); border-color:var(--border);
+  }
+  .dark :is(.btn-primary,.tab-btn.active,.currency-btn.active,.btn-secondary:hover,.tab-btn:hover) {
+    color:#082c26; background:var(--primary);
+  }
+  .dark :is(.message-success,.info-line-warning,.info-line-warning .info-label) { color:var(--primary); }
+  .dark .operations blockquote { color:#553706; }
+  .section,.stack,.grid > *, .operations article { min-width:0; }
+  @media (min-width:900px) {
+    .intro { display:flex; flex-direction:column; justify-content:space-between; background:linear-gradient(145deg,#0b323c,#006854);
+      color:white; width:430px; padding:44px; border-radius:24px 0 0 24px; }
+    .intro .brand { color:#a3f2d5; }
+    .intro h2 { font-size:44px; line-height:1.07; letter-spacing:-.04em; margin:36px 0 0; }
+    .intro p:not(.brand) { line-height:1.6; color:#d4eee9; }
+    .intro svg { width:100%; }
+    .page { align-items:stretch; padding-block:max(24px, (100vh - 568px)/2); }
+    .card-narrow { border-radius:0 24px 24px 0; }
+    .login-tools .brand { display:none; }
+    .login-tools { justify-content:flex-end; }
+  }
+  @media (max-width:540px) {
+    .topbar h1 { font-size:22px; }
+    .topbar-row .user-meta { flex:1 0 100%; text-align:left; }
+    .topbar-row .btn { flex:1; }
+    .tabs .tab-btn { padding:7px 9px; font-size:14px; }
+    .operations .op-row > .field { flex-basis:100%; }
+    .operations form .btn { width:100%; }
+    .overview { gap:6px; grid-template-columns:repeat(2,1fr); }
+    .overview div { padding:10px; }
+    .overview div:last-child { grid-column:span 2; }
+  }
+}
