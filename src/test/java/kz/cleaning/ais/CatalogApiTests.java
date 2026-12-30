@@ -653,6 +653,56 @@ class CatalogApiTests {
             .andExpect(jsonPath("$.total.profit").value(600.0)).andExpect(jsonPath("$.total.percent").value(50.0));
     }
 
+    @Test
+    void cleanerCannotReadPhotoFromUnassignedShift() throws Exception {
+        var manager = loginAs("manager", "manager-pass");
+        var assignedCleaner = loginAs("cleaner", "cleaner-pass");
+        userRepository.save(new User("other", passwordEncoder.encode("test-other"),
+                "Другой клинер", Role.CLEANER, BigDecimal.ONE, true));
+        var otherCleaner = loginAs("other", "test-other");
+        long cleanerId = userRepository.findByLogin("cleaner").orElseThrow().getId();
+        long shiftId = createShiftForCleaner(manager, cleanerId);
+        byte[] photo = {1, 2, 3};
+        jdbcTemplate.update("insert into shift_photos(shift_id, author, mime, content) values (?, ?, ?, ?)",
+                shiftId, cleanerId, "image/png", photo);
+        long photoId = jdbcTemplate.queryForObject(
+                "select id from shift_photos where shift_id = ?", Long.class, shiftId);
+
+        mockMvc.perform(get("/api/photos/{id}", photoId).session(assignedCleaner.session()))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(photo));
+        mockMvc.perform(get("/api/photos/{id}", photoId).session(otherCleaner.session()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void profitabilityIsUndefinedWhenCostIsZero() throws Exception {
+        var manager = loginAs("manager", "manager-pass");
+        long cleanerId = userRepository.findByLogin("cleaner").orElseThrow().getId();
+        long shiftId = createShiftForCleaner(manager, cleanerId);
+
+        mockMvc.perform(get("/api/manager/report").session(manager.session()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows", hasSize(1)))
+                .andExpect(jsonPath("$.rows[0].id").value(shiftId))
+                .andExpect(jsonPath("$.rows[0].cost").value(0.0))
+                .andExpect(jsonPath("$.rows[0].percent").value(nullValue()))
+                .andExpect(jsonPath("$.total.cost").value(0.0))
+                .andExpect(jsonPath("$.total.percent").value(nullValue()));
+    }
+
+    private long createShiftForCleaner(LoginSession manager, long cleanerId) throws Exception {
+        long clientId = createClient(manager, "Клиент");
+        long contractId = createContract(manager, clientId, "Т1", "RUB", "2026-01-01", "2026-12-31");
+        long objectId = createObject(manager, contractId, "Дом", "Улица", "1800");
+        String plan = """
+                {"objectId":%d,"startsAt":"2026-10-01T10:00","endsAt":"2026-10-01T11:00","workerIds":[%d]}
+                """.formatted(objectId, cleanerId);
+        return idOf(mockMvc.perform(postJson(manager, "/api/manager/shifts", plan))
+                .andExpect(status().isOk())
+                .andReturn());
+    }
+
     private long createClient(LoginSession manager, String name) throws Exception {
         MvcResult result = mockMvc.perform(postJson(manager, "/api/manager/clients",
                         "{\"name\":\"" + name + "\"}"))
