@@ -63,6 +63,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/currencies/*/history").hasRole("MANAGER")
                         .requestMatchers(HttpMethod.POST, "/api/currencies/*/rates").hasRole("MANAGER")
                         .requestMatchers("/cleaner", "/cleaner.html").hasRole("CLEANER")
+                        .requestMatchers("/api/cleaner/**").hasRole("CLEANER")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().authenticated()
                 )
