@@ -62,7 +62,7 @@ public class ShiftController {
         long id=insert("insert into shifts(object_id,starts_at,ends_at,exit_price_kzt) values(?,?,?,?)",plan.objectId(),plan.startsAt(),plan.endsAt(),price);
         for(long worker:ids)
             check(db.update("insert into shift_workers(shift_id,worker_id,hourly_rate_snapshot) select ?,id,hourly_rate from users where id=? and active and role='CLEANER' and hourly_rate is not null",id,worker)==1,"Клинер недоступен");
-        // snapshot
+        db.update("insert into shift_tasks(shift_id,name,mandatory) select ?,name,mandatory from site_tasks where object_id=?",id,plan.objectId());
         return Map.of("id",id);
     }
     BigDecimal fx(String code) {
@@ -93,7 +93,8 @@ public class ShiftController {
             if(user==null) row.put("workers",db.queryForList("select u.id,u.full_name as name,w.hourly_rate_snapshot as rate from shift_workers w join users u on u.id=w.worker_id where shift_id=? order by u.id",id));
             String logs="select l.*,w.worker_id from work_logs l join shift_workers w on w.id=l.shift_worker_id where w.shift_id=?";
             row.put("logs",user==null?db.queryForList(logs,id):db.queryForList(logs+" and w.worker_id=?",id,user));
-            // details
+            row.put("tasks",db.queryForList("select * from shift_tasks where shift_id=? order by id",id));
+            row.put("photos",db.queryForList("select id from shift_photos where shift_id=?",id));
         }
         return rows;
     }
@@ -108,5 +109,58 @@ public class ShiftController {
             db.update("insert into work_logs(shift_worker_id,started_at,kind) values(?,?,?)",assignment,now,state.equals("REWORK")?"REWORK":"PRIMARY");
             db.update("update shifts set status='IN_PROGRESS' where id=? and status='PLANNED'",id);
         } else check(db.update("update work_logs set ended_at=? where shift_worker_id=? and ended_at is null and started_at<?",now,assignment,now)==1,"Нет открытого интервала с более ранним началом");
+    }
+
+    @GetMapping("/manager/objects/{id}/tasks")
+    public List<?> template(@PathVariable long id){
+        return db.queryForList("select * from site_tasks where object_id=? order by id",id);
+    }
+    static String label(String s,int max){
+        check(s!=null && !s.isBlank() && s.length()<=max,"Проверьте текст поля");
+        return s.strip();
+    }
+    @PostMapping("/manager/objects/{id}/tasks")
+    public void edit(@PathVariable long id,@RequestParam(required=false) String name,
+                     @RequestParam(defaultValue="false") boolean mandatory,@RequestParam(required=false) Long removeId){
+        one("select id from cleaning_objects where id=?",id);
+        if(removeId!=null) check(db.update("delete from site_tasks where object_id=? and id=?",id,removeId)==1,"Нет пункта");
+        else db.update("insert into site_tasks(object_id,name,mandatory) values(?,?,?)",id,label(name,200),mandatory);
+    }
+    void editable(long id,Principal p){
+        var state=lock(id).get("status");
+        member(id,p);
+        check(Set.of("IN_PROGRESS","REWORK").contains(state),"Смена недоступна для изменения");
+    }
+    @PostMapping("/cleaner/shifts/{id}/task")
+    public void tick(@PathVariable long id,@RequestParam long taskId,@RequestParam boolean done,Principal p){
+        editable(id,p);
+        check(db.update("update shift_tasks set done=? where id=? and shift_id=?",done,taskId,id)==1,"Нет пункта");
+    }
+    @PostMapping("/cleaner/shifts/{id}/photo")
+    public void upload(@PathVariable long id,@RequestParam MultipartFile file,Principal p){
+        editable(id,p);
+        check(file.getSize()<=5242880 && db.queryForObject("select count(*) from shift_photos where shift_id=?",Long.class,id)<10,"До 10 фото по 5 МиБ");
+        try(var input=new javax.imageio.stream.MemoryCacheImageInputStream(file.getInputStream())){
+            var reader=javax.imageio.ImageIO.getImageReaders(input).next();
+            try{
+                reader.setInput(input);
+                String type=reader.getFormatName().toLowerCase(Locale.ROOT);
+                check(Set.of("jpeg","png").contains(type) && (long)reader.getWidth(0)*reader.getHeight(0)<=25000000,"JPEG или PNG до 25 Мп");
+                reader.read(0);
+                db.update("insert into shift_photos(shift_id,author,mime,content) values(?,?,?,?)",id,uid(p),"image/"+type,file.getBytes());
+            } finally { reader.dispose(); }
+        } catch(java.io.IOException | NoSuchElementException e){throw new BadRequestException("Неверное изображение");}
+    }
+    @GetMapping("/photos/{id}")
+    public ResponseEntity<byte[]> photo(@PathVariable long id,Principal p){
+        var r=one("select mime,content from shift_photos f where f.id=? and exists(select 1 from users u where u.id=? and (u.role='MANAGER' or exists(select 1 from shift_workers w where w.shift_id=f.shift_id and w.worker_id=u.id)))",id,uid(p));
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType((String)r.get("mime"))).body((byte[])r.get("content"));
+    }
+    @PostMapping("/cleaner/shifts/{id}/submit")
+    public void submit(@PathVariable long id,Principal p){
+        editable(id,p);
+        check(db.queryForObject("select count(*) from shift_tasks where shift_id=? and mandatory and not done",Long.class,id)==0,"Выполните обязательные задачи");
+        check(db.queryForObject("select count(*) from work_logs l join shift_workers w on w.id=l.shift_worker_id where w.shift_id=? and ended_at is null",Long.class,id)==0,"Завершите работу всей бригады");
+        db.update("update shifts set status='SUBMITTED' where id=?",id);
     }
 }
