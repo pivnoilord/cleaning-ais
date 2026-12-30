@@ -19,8 +19,8 @@
   var historyTitleEl = document.getElementById("history-title");
 
   var currencies = [];
-  var selectedCode = "KZT";
-  var demoAmountKzt = 10000;
+  var selectedCode = "RUB";
+  var demoAmountRub = 10000;
 
   function showMessage(el, text, type) {
     el.textContent = text || "";
@@ -74,18 +74,18 @@
     if (currency.base) {
       rateStatusEl.textContent = "Базовая валюта";
       rateStatusEl.className = "message message-muted";
-      rateValueEl.textContent = "1 KZT = 1 KZT";
+      rateValueEl.textContent = "1 RUB = 1 RUB";
       rateUpdatedEl.textContent = "Курс фиксированный";
       rateFormSectionEl.style.display = "none";
     } else {
       rateFormSectionEl.style.display = "block";
       rateCurrencyLabel.textContent = currency.code + " (" + currency.symbol + ")";
-      if (currency.rateSet && currency.currentKztPerUnit != null) {
+      if (currency.rateSet && currency.currentRubPerUnit != null) {
         rateStatusEl.textContent = "Курс задан";
         rateStatusEl.className = "message message-success";
-        rateValueEl.textContent = "1 " + currency.code + " = " + window.AppApi.formatMoney(currency.currentKztPerUnit) + " KZT";
+        rateValueEl.textContent = "1 " + currency.code + " = " + window.AppApi.formatMoney(currency.currentRubPerUnit) + " RUB";
         rateUpdatedEl.textContent = "Обновлён: " + formatDateTime(currency.effectiveAt);
-        rateInput.value = String(currency.currentKztPerUnit);
+        rateInput.value = String(currency.currentRubPerUnit);
       } else {
         rateStatusEl.textContent = "Курс не задан";
         rateStatusEl.className = "message message-error";
@@ -105,18 +105,18 @@
     }
 
     if (currency.base) {
-      exampleAmountEl.textContent = window.AppApi.formatMoney(demoAmountKzt) + " " + currency.symbol;
+      exampleAmountEl.textContent = window.AppApi.formatMoney(demoAmountRub) + " " + currency.symbol;
       return;
     }
 
-    if (!currency.rateSet || currency.currentKztPerUnit == null || Number(currency.currentKztPerUnit) <= 0) {
+    if (!currency.rateSet || currency.currentRubPerUnit == null || Number(currency.currentRubPerUnit) <= 0) {
       exampleAmountEl.textContent = "Курс не задан";
       return;
     }
 
-    var converted = demoAmountKzt / Number(currency.currentKztPerUnit);
+    var converted = demoAmountRub / Number(currency.currentRubPerUnit);
     exampleAmountEl.textContent = window.AppApi.formatMoney(converted) + " " + currency.symbol +
-      " (из " + window.AppApi.formatMoney(demoAmountKzt) + " ₸)";
+      " (из " + window.AppApi.formatMoney(demoAmountRub) + " ₽)";
   }
 
   function renderHistory(items) {
@@ -133,7 +133,7 @@
       var tr = document.createElement("tr");
       tr.innerHTML =
         "<td>" + window.AppApi.escapeHtml(formatDateTime(item.effectiveAt)) + "</td>" +
-        "<td>" + window.AppApi.escapeHtml("1 " + item.currencyCode + " = " + window.AppApi.formatMoney(item.kztPerUnit) + " KZT") + "</td>" +
+        "<td>" + window.AppApi.escapeHtml("1 " + item.currencyCode + " = " + window.AppApi.formatMoney(item.rubPerUnit) + " RUB") + "</td>" +
         "<td>" + window.AppApi.escapeHtml(item.changedByLogin || "—") + "</td>";
       historyBodyEl.appendChild(tr);
     });
@@ -176,9 +176,9 @@
     var currency = getSelectedCurrency();
     if (!currency || currency.base) {
       renderHistory([]);
-      historyTitleEl.textContent = "История курсов: KZT";
+      historyTitleEl.textContent = "История курсов: RUB";
       historyEmptyEl.style.display = "block";
-      historyEmptyEl.textContent = "Базовая валюта KZT не имеет изменяемого курса.";
+      historyEmptyEl.textContent = "Базовая валюта RUB не имеет изменяемого курса.";
       return;
     }
 
@@ -202,7 +202,7 @@
 
     var currency = getSelectedCurrency();
     if (!currency || currency.base) {
-      showMessage(rateMessageEl, "Базовую валюту KZT изменять нельзя.", "message-error");
+      showMessage(rateMessageEl, "Базовую валюту RUB изменять нельзя.", "message-error");
       return;
     }
 
@@ -219,7 +219,7 @@
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ kztPerUnit: raw })
+        body: JSON.stringify({ rubPerUnit: raw })
       });
 
       var data = await window.AppApi.readJsonSafe(response);

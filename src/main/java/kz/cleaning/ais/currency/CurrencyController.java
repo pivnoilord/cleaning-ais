@@ -39,15 +39,15 @@ public class CurrencyController {
     public ResponseEntity<CurrencyRateView> setRateJson(@PathVariable String code,
                                                         @Valid @RequestBody SetRateRequest body,
                                                         Authentication authentication) {
-        CurrencyRateView result = currencyService.setRate(code, body.getKztPerUnit(), authentication.getName());
+        CurrencyRateView result = currencyService.setRate(code, body.getRubPerUnit(), authentication.getName());
         return ResponseEntity.ok(result);
     }
 
     @PostMapping(value = "/{code}/rates", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<CurrencyRateView> setRateForm(@PathVariable String code,
-                                                        @RequestParam(name = "kztPerUnit", required = false) BigDecimal kztPerUnit,
+                                                        @RequestParam(name = "rubPerUnit", required = false) BigDecimal rubPerUnit,
                                                         Authentication authentication) {
-        CurrencyRateView result = currencyService.setRate(code, kztPerUnit, authentication.getName());
+        CurrencyRateView result = currencyService.setRate(code, rubPerUnit, authentication.getName());
         return ResponseEntity.ok(result);
     }
 }

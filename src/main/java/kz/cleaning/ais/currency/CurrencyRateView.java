@@ -6,15 +6,15 @@ import java.time.LocalDateTime;
 public class CurrencyRateView {
     private Long id;
     private String currencyCode;
-    private BigDecimal kztPerUnit;
+    private BigDecimal rubPerUnit;
     private LocalDateTime effectiveAt;
     private String changedByLogin;
 
-    public CurrencyRateView(Long id, String currencyCode, BigDecimal kztPerUnit,
+    public CurrencyRateView(Long id, String currencyCode, BigDecimal rubPerUnit,
                             LocalDateTime effectiveAt, String changedByLogin) {
         this.id = id;
         this.currencyCode = currencyCode;
-        this.kztPerUnit = kztPerUnit;
+        this.rubPerUnit = rubPerUnit;
         this.effectiveAt = effectiveAt;
         this.changedByLogin = changedByLogin;
     }
@@ -27,8 +27,8 @@ public class CurrencyRateView {
         return currencyCode;
     }
 
-    public BigDecimal getKztPerUnit() {
-        return kztPerUnit;
+    public BigDecimal getRubPerUnit() {
+        return rubPerUnit;
     }
 
     public LocalDateTime getEffectiveAt() {

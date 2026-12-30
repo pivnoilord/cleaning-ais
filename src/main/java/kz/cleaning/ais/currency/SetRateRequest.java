@@ -9,13 +9,13 @@ public class SetRateRequest {
 
     @NotNull(message = "Курс обязателен")
     @DecimalMin(value = "0.00000001", inclusive = true, message = "Курс должен быть больше нуля")
-    private BigDecimal kztPerUnit;
+    private BigDecimal rubPerUnit;
 
-    public BigDecimal getKztPerUnit() {
-        return kztPerUnit;
+    public BigDecimal getRubPerUnit() {
+        return rubPerUnit;
     }
 
-    public void setKztPerUnit(BigDecimal kztPerUnit) {
-        this.kztPerUnit = kztPerUnit;
+    public void setRubPerUnit(BigDecimal rubPerUnit) {
+        this.rubPerUnit = rubPerUnit;
     }
 }

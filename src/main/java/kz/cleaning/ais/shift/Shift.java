@@ -11,9 +11,9 @@ public class Shift {
  @ManyToOne(fetch=FetchType.LAZY, optional=false) @JoinColumn(name="object_id") private CleaningObject object;
  @Column(name="starts_at",nullable=false) private LocalDateTime startsAt;
  @Column(name="ends_at",nullable=false) private LocalDateTime endsAt;
- @Column(name="exit_price_kzt",nullable=false,precision=14,scale=2) private BigDecimal exitPriceKzt;
+ @Column(name="exit_price_rub",nullable=false,precision=14,scale=2) private BigDecimal exitPriceRub;
  protected Shift() {}
- public Shift(CleaningObject o, LocalDateTime s, LocalDateTime e, BigDecimal p){object=o;startsAt=s;endsAt=e;exitPriceKzt=p;}
- public Long getId(){return id;} public CleaningObject getObject(){return object;} public LocalDateTime getStartsAt(){return startsAt;} public LocalDateTime getEndsAt(){return endsAt;} public BigDecimal getExitPriceKzt(){return exitPriceKzt;}
- public void setObject(CleaningObject v){object=v;} public void setStartsAt(LocalDateTime v){startsAt=v;} public void setEndsAt(LocalDateTime v){endsAt=v;} public void setExitPriceKzt(BigDecimal v){exitPriceKzt=v;}
+ public Shift(CleaningObject o, LocalDateTime s, LocalDateTime e, BigDecimal p){object=o;startsAt=s;endsAt=e;exitPriceRub=p;}
+ public Long getId(){return id;} public CleaningObject getObject(){return object;} public LocalDateTime getStartsAt(){return startsAt;} public LocalDateTime getEndsAt(){return endsAt;} public BigDecimal getExitPriceRub(){return exitPriceRub;}
+ public void setObject(CleaningObject v){object=v;} public void setStartsAt(LocalDateTime v){startsAt=v;} public void setEndsAt(LocalDateTime v){endsAt=v;} public void setExitPriceRub(BigDecimal v){exitPriceRub=v;}
 }

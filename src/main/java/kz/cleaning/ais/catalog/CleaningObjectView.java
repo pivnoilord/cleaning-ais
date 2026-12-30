@@ -21,8 +21,8 @@ public class CleaningObjectView {
     private String currencySymbol;
     private BigDecimal exitPrice;
     private boolean rateSet;
-    private BigDecimal kztPerUnit;
-    private BigDecimal kztEquivalent;
+    private BigDecimal rubPerUnit;
+    private BigDecimal rubEquivalent;
     private String rateNote;
     private LocalDateTime rateEffectiveAt;
 
@@ -31,7 +31,7 @@ public class CleaningObjectView {
                               LocalDate contractStartsOn, LocalDate contractEndsOn,
                               Long clientId, String clientName, String clientPhone, String clientEmail,
                               String currencyCode, String currencySymbol, BigDecimal exitPrice,
-                              boolean rateSet, BigDecimal kztPerUnit, BigDecimal kztEquivalent,
+                              boolean rateSet, BigDecimal rubPerUnit, BigDecimal rubEquivalent,
                               String rateNote, LocalDateTime rateEffectiveAt) {
         this.id = id;
         this.name = name;
@@ -49,8 +49,8 @@ public class CleaningObjectView {
         this.currencySymbol = currencySymbol;
         this.exitPrice = exitPrice;
         this.rateSet = rateSet;
-        this.kztPerUnit = kztPerUnit;
-        this.kztEquivalent = kztEquivalent;
+        this.rubPerUnit = rubPerUnit;
+        this.rubEquivalent = rubEquivalent;
         this.rateNote = rateNote;
         this.rateEffectiveAt = rateEffectiveAt;
     }
@@ -119,12 +119,12 @@ public class CleaningObjectView {
         return rateSet;
     }
 
-    public BigDecimal getKztPerUnit() {
-        return kztPerUnit;
+    public BigDecimal getRubPerUnit() {
+        return rubPerUnit;
     }
 
-    public BigDecimal getKztEquivalent() {
-        return kztEquivalent;
+    public BigDecimal getRubEquivalent() {
+        return rubEquivalent;
     }
 
     public String getRateNote() {

@@ -26,8 +26,8 @@ public class CurrencyRate {
     @JoinColumn(name = "currency_code", nullable = false)
     private Currency currency;
 
-    @Column(name = "kzt_per_unit", nullable = false, precision = 20, scale = 8)
-    private BigDecimal kztPerUnit;
+    @Column(name = "rub_per_unit", nullable = false, precision = 20, scale = 8)
+    private BigDecimal rubPerUnit;
 
     @Column(name = "effective_at", nullable = false)
     private LocalDateTime effectiveAt;
@@ -39,9 +39,9 @@ public class CurrencyRate {
     protected CurrencyRate() {
     }
 
-    public CurrencyRate(Currency currency, BigDecimal kztPerUnit, LocalDateTime effectiveAt, User changedBy) {
+    public CurrencyRate(Currency currency, BigDecimal rubPerUnit, LocalDateTime effectiveAt, User changedBy) {
         this.currency = currency;
-        this.kztPerUnit = kztPerUnit;
+        this.rubPerUnit = rubPerUnit;
         this.effectiveAt = effectiveAt;
         this.changedBy = changedBy;
     }
@@ -54,8 +54,8 @@ public class CurrencyRate {
         return currency;
     }
 
-    public BigDecimal getKztPerUnit() {
-        return kztPerUnit;
+    public BigDecimal getRubPerUnit() {
+        return rubPerUnit;
     }
 
     public LocalDateTime getEffectiveAt() {

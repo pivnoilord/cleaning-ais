@@ -59,15 +59,15 @@ public class ShiftController {
         var site=one("select o.exit_price,c.currency_code from cleaning_objects o join contracts c on c.id=o.contract_id where o.id=?",plan.objectId());
         var price=((BigDecimal)site.get("exit_price")).multiply(fx((String)site.get("currency_code"))).setScale(2,HALF_UP);
         check(price.signum()>0 && price.precision()<=14,"Цена вне диапазона");
-        long id=insert("insert into shifts(object_id,starts_at,ends_at,exit_price_kzt) values(?,?,?,?)",plan.objectId(),plan.startsAt(),plan.endsAt(),price);
+        long id=insert("insert into shifts(object_id,starts_at,ends_at,exit_price_rub) values(?,?,?,?)",plan.objectId(),plan.startsAt(),plan.endsAt(),price);
         for(long worker:ids)
             check(db.update("insert into shift_workers(shift_id,worker_id,hourly_rate_snapshot) select ?,id,hourly_rate from users where id=? and active and role='CLEANER' and hourly_rate is not null",id,worker)==1,"Клинер недоступен");
         db.update("insert into shift_tasks(shift_id,name,mandatory) select ?,name,mandatory from site_tasks where object_id=?",id,plan.objectId());
         return Map.of("id",id);
     }
     BigDecimal fx(String code) {
-        if ("KZT".equals(code)) return BigDecimal.ONE;
-        var rates=db.queryForList("select kzt_per_unit from currency_rates where currency_code=? order by effective_at desc,id desc limit 1",BigDecimal.class,code);
+        if ("RUB".equals(code)) return BigDecimal.ONE;
+        var rates=db.queryForList("select rub_per_unit from currency_rates where currency_code=? order by effective_at desc,id desc limit 1",BigDecimal.class,code);
         check(!rates.isEmpty(),"Курс не задан");
         return rates.getFirst();
     }
@@ -181,16 +181,16 @@ public class ShiftController {
         db.update("update shifts set status=?,note=? where id=?",next,comment,id);
     }
 
-    record Quote(Long version,BigDecimal kzt){}
+    record Quote(Long version,BigDecimal rub){}
     Quote quote(BigDecimal price,String currency){
         check(price.signum()>0 && price.scale()<=2 && price.compareTo(BigDecimal.TEN.pow(10))<0,"Проверьте цену");
-        if(currency.equals("KZT")) return new Quote(null,price);
-        var list=db.queryForList("select id,kzt_per_unit from currency_rates where currency_code=? order by effective_at desc,id desc limit 1",currency);
+        if(currency.equals("RUB")) return new Quote(null,price);
+        var list=db.queryForList("select id,rub_per_unit from currency_rates where currency_code=? order by effective_at desc,id desc limit 1",currency);
         check(!list.isEmpty(),"Курс не задан");
         var r=list.getFirst();
-        var kzt=price.multiply((BigDecimal)r.get("kzt_per_unit")).setScale(2,HALF_UP);
-        check(kzt.signum()>0 && kzt.precision()<=12,"Сумма вне диапазона");
-        return new Quote((Long)r.get("id"),kzt);
+        var rub=price.multiply((BigDecimal)r.get("rub_per_unit")).setScale(2,HALF_UP);
+        check(rub.signum()>0 && rub.precision()<=12,"Сумма вне диапазона");
+        return new Quote((Long)r.get("id"),rub);
     }
     @GetMapping("/manager/materials")
     public List<?> materials(){return db.queryForList("select * from materials order by id");}
@@ -198,19 +198,19 @@ public class ShiftController {
     @PostMapping("/manager/materials")
     public void material(@RequestParam String name,@RequestParam String unit,@RequestParam BigDecimal price,@RequestParam String currency){
         var q=quote(price,currency);
-        db.update("insert into materials(name,unit,price,currency,rate_id,kzt) values(?,?,?,?,?,?)",label(name,150),label(unit,30),price,currency,q.version(),q.kzt());
+        db.update("insert into materials(name,unit,price,currency,rate_id,rub) values(?,?,?,?,?,?)",label(name,150),label(unit,30),price,currency,q.version(),q.rub());
     }
     @PostMapping("/manager/workers/{id}/rate")
     public void rate(@PathVariable long id,@RequestParam BigDecimal price,@RequestParam String currency){
         var q=quote(price,currency);
-        check(db.update("update users set hourly_rate=? where id=? and role='CLEANER'",q.kzt(),id)==1,"Нет клинера");
-        db.update("insert into worker_rates(worker_id,price,currency,rate_id,kzt) values(?,?,?,?,?)",id,price,currency,q.version(),q.kzt());
+        check(db.update("update users set hourly_rate=? where id=? and role='CLEANER'",q.rub(),id)==1,"Нет клинера");
+        db.update("insert into worker_rates(worker_id,price,currency,rate_id,rub) values(?,?,?,?,?)",id,price,currency,q.version(),q.rub());
     }
     @PostMapping("/manager/shifts/{id}/usage")
     public void usage(@PathVariable long id,@RequestParam long materialId,@RequestParam BigDecimal qty,Principal p){
         lock(id);
         check(qty.signum()>0 && qty.scale()<=3 && qty.compareTo(BigDecimal.TEN.pow(9))<0,"Проверьте количество");
-        check(db.update("insert into material_usage(shift_id,material_id,qty,price,recorded_by) select ?,id,?,kzt,? from materials where id=?",id,qty,uid(p),materialId)==1,"Нет материала");
+        check(db.update("insert into material_usage(shift_id,material_id,qty,price,recorded_by) select ?,id,?,rub,? from materials where id=?",id,qty,uid(p),materialId)==1,"Нет материала");
     }
 
     static class Totals {
@@ -229,13 +229,13 @@ public class ShiftController {
     @GetMapping("/manager/report")
     public Map<String,Object> report(@RequestParam(required=false) LocalDateTime from,
             @RequestParam(required=false) LocalDateTime to,@RequestParam(required=false) Long objectId,
-            @RequestParam(defaultValue="KZT") String currency){
+            @RequestParam(defaultValue="RUB") String currency){
         var fx=fx(currency);
         var rows=calendar(from,to,objectId);
         var sum=new Totals();
         for(var row:rows){
             var t=new Totals();
-            if("APPROVED".equals(row.get("status"))) t.income=(BigDecimal)row.get("exit_price_kzt");
+            if("APPROVED".equals(row.get("status"))) t.income=(BigDecimal)row.get("exit_price_rub");
             var people=db.queryForList("select w.id,u.full_name as name,w.hourly_rate_snapshot as rate from shift_workers w join users u on u.id=w.worker_id where shift_id=?",row.get("id"));
             for(var person:people){
                 var times=db.queryForList("select started_at,ended_at from work_logs where shift_worker_id=? and ended_at is not null",person.get("id"));

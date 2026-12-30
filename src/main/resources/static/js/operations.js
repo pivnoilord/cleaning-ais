@@ -5,7 +5,7 @@
   const labels = { PLANNED: "Запланирована", IN_PROGRESS: "В работе", SUBMITTED: "На проверке",
     REWORK: "На доработке", APPROVED: "Принята" };
   const manager = "/api/manager/";
-  const currencies = ["KZT", "RUB", "USD", "EUR", "CNY"];
+  const currencies = ["RUB", "USD", "EUR", "CNY"];
   const filters = {};
   let generation = 0;
   let templateId = "";
@@ -34,7 +34,7 @@
       ${options.map(([id, title]) => `<option value="${esc(id)}" ${String(id) === chosen ? "selected" : ""}>${esc(title)}</option>`).join("")}
       </select></label>`;
   }
-  const currency = (chosen = "KZT") => select("Валюта", "currency", currencies.map(c => [c, c]), chosen);
+  const currency = (chosen = "RUB") => select("Валюта", "currency", currencies.map(c => [c, c]), chosen);
   const form = (action, fields, title, secondary = false) =>
     `<form class="op-row" data-action="${action}">${fields}${btn(title, secondary)}<span role="alert"></span></form>`;
   const hidden = (key, value) => `<input type="hidden" name="${key}" value="${esc(value)}">`;
@@ -52,7 +52,7 @@
 
   function planning(objects, workers, tasks) {
     const team = workers.map(w => `<label class="op-check"><input type="checkbox" name="workerIds" value="${w.id}">
-      ${esc(w.name)} · ${money(w.rate)} ₸/ч</label>`).join("");
+      ${esc(w.name)} · ${money(w.rate)} ₽/ч</label>`).join("");
     const create = select("Объект", "objectId", sites(objects), templateId)
       + field("Начало", "startsAt", "datetime-local") + field("Конец", "endsAt", "datetime-local")
       + `<fieldset><legend>Бригада · выберите хотя бы одного клинера</legend>${team}</fieldset>`;
@@ -88,7 +88,7 @@
     return `<article class="section" id="shift-${s.id}">
       <div class="op-row"><strong>№${s.id} · ${esc(s.name)}</strong><span class="op-state">${labels[s.status]}</span></div>
       <p>${stamp(s.starts_at)} — ${stamp(s.ends_at)}<br>${esc(s.address)}</p>
-      ${personal ? "" : `<p>${s.workers.map(w => esc(w.name)).join(", ")} · Выход ${money(s.exit_price_kzt)} ₸</p>`}
+      ${personal ? "" : `<p>${s.workers.map(w => esc(w.name)).join(", ")} · Выход ${money(s.exit_price_rub)} ₽</p>`}
       ${s.note ? `<blockquote>Замечание · ${esc(s.note)}</blockquote>` : ""}
       ${logs ? `<ul>${logs}</ul>` : ""}
       ${canClock ? form(path + (running ? "stop" : "start"), "", running ? "Завершить работу" : "Начать работу") : ""}
@@ -102,17 +102,17 @@
   }
 
   function costs(workers, materials, shifts) {
-    const choices = materials.map(m => [m.id, m.name + " · " + money(m.kzt) + " ₸/" + m.unit]);
+    const choices = materials.map(m => [m.id, m.name + " · " + money(m.rub) + " ₽/" + m.unit]);
     const shiftList = shifts.map(s => [s.id, "№" + s.id + " · " + s.name + " · " + stamp(s.starts_at)]);
     return `<section class="section"><h2>Расход на смену</h2>
       ${choices.length && shiftList.length ? form("usage", select("Смена", "shift", shiftList)
         + select("Материал", "materialId", choices) + field("Количество", "qty", "number", 'min="0.001" step="0.001" required'), "Записать расход") : "<p>Сначала создайте смену и добавьте материал.</p>"}
       <p>Расшифровка затрат доступна в разделе «Отчёт».</p></section>
       <section class="section"><h2>Материалы</h2>
-      ${materials.map(m => `<p>${esc(m.name)} · ${money(m.price)} ${esc(m.currency)} / ${esc(m.unit)} · ${money(m.kzt)} ₸</p>`).join("")}
+      ${materials.map(m => `<p>${esc(m.name)} · ${money(m.price)} ${esc(m.currency)} / ${esc(m.unit)} · ${money(m.rub)} ₽</p>`).join("")}
       ${form(manager + "materials", field("Название", "name") + field("Единица", "unit") + price + currency(), "Добавить")}</section>
       <section class="section"><h2>Почасовая ставка</h2>
-      ${form("rate", select("Клинер", "worker", workers.map(w => [w.id, w.name + " · " + money(w.rate) + " ₸/ч"])) + price + currency(), "Обновить")}
+      ${form("rate", select("Клинер", "worker", workers.map(w => [w.id, w.name + " · " + money(w.rate) + " ₽/ч"])) + price + currency(), "Обновить")}
       <p>Новая ставка применяется к будущим назначениям.</p></section>`;
   }
 
@@ -120,7 +120,7 @@
     const site = objects.find(o => String(o.id) === filter.objectId);
     const amounts = r => ["income", "labor", "materials", "cost", "profit"].map(k => `<td>${money(r[k])}</td>`).join("")
       + `<td>${r.percent == null ? "Не рассчитывается" : money(r.percent) + "%"}</td>`;
-    return `<section class="section statement"><h2>Рентабельность объектов · ${esc(filter.currency || "KZT")}</h2>
+    return `<section class="section statement"><h2>Рентабельность объектов · ${esc(filter.currency || "RUB")}</h2>
       <p>${esc(site?.name || "Все объекты")} · ${filter.from ? "с " + stamp(filter.from) : "с начала учёта"} · ${filter.to ? "до " + stamp(filter.to) : "без даты окончания"}</p>
       <div class="table-wrap"><table><thead><tr><th>Смена</th><th>Доход</th><th>ФОТ</th><th>Материалы</th><th>Затраты</th><th>Прибыль</th><th>Рентабельность</th></tr></thead>
       <tbody>${data.rows.map(r => `<tr><td>№${r.id} · ${esc(r.name)}<br>${stamp(r.starts_at)} · ${labels[r.status]}</td>${amounts(r)}</tr>`).join("")}</tbody>

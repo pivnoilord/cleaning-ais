@@ -12,8 +12,8 @@
   var pageMessageEl = document.getElementById("page-message");
 
   var currencies = [];
-  var selectedCode = "KZT";
-  var demoAmountKzt = 10000;
+  var selectedCode = "RUB";
+  var demoAmountRub = 10000;
 
   function showMessage(text, type) {
     pageMessageEl.textContent = text || "";
@@ -65,12 +65,12 @@
     if (currency.base) {
       rateStatusEl.textContent = "Базовая валюта";
       rateStatusEl.className = "message message-muted";
-      rateValueEl.textContent = "1 KZT = 1 KZT";
+      rateValueEl.textContent = "1 RUB = 1 RUB";
       rateUpdatedEl.textContent = "Курс фиксированный";
-    } else if (currency.rateSet && currency.currentKztPerUnit != null) {
+    } else if (currency.rateSet && currency.currentRubPerUnit != null) {
       rateStatusEl.textContent = "Курс задан";
       rateStatusEl.className = "message message-success";
-      rateValueEl.textContent = "1 " + currency.code + " = " + window.AppApi.formatMoney(currency.currentKztPerUnit) + " KZT";
+      rateValueEl.textContent = "1 " + currency.code + " = " + window.AppApi.formatMoney(currency.currentRubPerUnit) + " RUB";
       rateUpdatedEl.textContent = "Обновлён: " + formatDateTime(currency.effectiveAt);
     } else {
       rateStatusEl.textContent = "Курс не задан";
@@ -89,18 +89,18 @@
     }
 
     if (currency.base) {
-      exampleAmountEl.textContent = window.AppApi.formatMoney(demoAmountKzt) + " " + currency.symbol;
+      exampleAmountEl.textContent = window.AppApi.formatMoney(demoAmountRub) + " " + currency.symbol;
       return;
     }
 
-    if (!currency.rateSet || currency.currentKztPerUnit == null || Number(currency.currentKztPerUnit) <= 0) {
+    if (!currency.rateSet || currency.currentRubPerUnit == null || Number(currency.currentRubPerUnit) <= 0) {
       exampleAmountEl.textContent = "Курс не задан";
       return;
     }
 
-    var converted = demoAmountKzt / Number(currency.currentKztPerUnit);
+    var converted = demoAmountRub / Number(currency.currentRubPerUnit);
     exampleAmountEl.textContent = window.AppApi.formatMoney(converted) + " " + currency.symbol +
-      " (из " + window.AppApi.formatMoney(demoAmountKzt) + " ₸)";
+      " (из " + window.AppApi.formatMoney(demoAmountRub) + " ₽)";
   }
 
   function renderAll() {

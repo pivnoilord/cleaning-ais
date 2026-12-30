@@ -275,19 +275,19 @@ public class CatalogService {
 
         CurrentRate rate = currencyService.currentRate(currencyCode);
         boolean rateSet = rate.rateSet();
-        BigDecimal kztPerUnit;
-        BigDecimal kztEquivalent;
+        BigDecimal rubPerUnit;
+        BigDecimal rubEquivalent;
         String rateNote;
         LocalDateTime rateEffectiveAt;
         if (rateSet) {
-            kztPerUnit = rate.kztPerUnit();
-            kztEquivalent = exitPrice.multiply(kztPerUnit).setScale(2, RoundingMode.HALF_UP);
+            rubPerUnit = rate.rubPerUnit();
+            rubEquivalent = exitPrice.multiply(rubPerUnit).setScale(2, RoundingMode.HALF_UP);
             rateNote = null;
             rateEffectiveAt = rate.effectiveAt();
         } else {
-            kztPerUnit = null;
-            kztEquivalent = null;
-            rateNote = "Курс " + currencyCode + " не задан — эквивалент в KZT недоступен";
+            rubPerUnit = null;
+            rubEquivalent = null;
+            rateNote = "Курс " + currencyCode + " не задан — эквивалент в RUB недоступен";
             rateEffectiveAt = null;
         }
 
@@ -308,8 +308,8 @@ public class CatalogService {
                 currency.getSymbol(),
                 exitPrice,
                 rateSet,
-                kztPerUnit,
-                kztEquivalent,
+                rubPerUnit,
+                rubEquivalent,
                 rateNote,
                 rateEffectiveAt
         );

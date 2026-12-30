@@ -63,17 +63,17 @@
               <div class="rate-item">
                 <span class="rate-label">Пример суммы (демонстрация)</span>
                 <div id="example-amount" class="rate-value">—</div>
-                <p class="message message-muted">Базовый пример: 10 000 ₸</p>
+                <p class="message message-muted">Базовый пример: 10 000 ₽</p>
               </div>
             </div>
 
             <div id="rate-form-section" style="margin-top:18px;">
               <h2>Ручной ввод курса</h2>
-              <p class="subtitle" style="margin-bottom:10px;">Укажите, сколько тенге стоит 1 единица выбранной валюты.</p>
+              <p class="subtitle" style="margin-bottom:10px;">Укажите, сколько рублей стоит 1 единица выбранной валюты.</p>
               <form id="rate-form" class="inline-form">
                 <div class="field">
-                  <label for="rate-input">Курс для <span id="rate-currency-label">валюты</span> (KZT за 1 единицу)</label>
-                  <input id="rate-input" name="kztPerUnit" type="text" inputmode="decimal" placeholder="Например, 495.50000000" required>
+                  <label for="rate-input">Курс для <span id="rate-currency-label">валюты</span> (RUB за 1 единицу)</label>
+                  <input id="rate-input" name="rubPerUnit" type="text" inputmode="decimal" placeholder="Например, 495.50000000" required>
                 </div>
                 <button class="btn btn-primary" type="submit">Сохранить курс</button>
               </form>
@@ -103,7 +103,7 @@
                 </tbody>
               </table>
             </div>
-            <p class="footer-note">KZT — базовая валюта. Её курс фиксирован: 1 KZT = 1 KZT.</p>
+            <p class="footer-note">RUB — базовая валюта. Её курс фиксирован: 1 RUB = 1 RUB.</p>
           </section>
         </div>
       </div>
@@ -229,7 +229,7 @@
         <div class="stack">
           <section class="section">
             <h2>Объекты уборки</h2>
-            <p class="subtitle" style="margin-bottom:12px;">Цена выхода задаётся в валюте договора; эквивалент в KZT считается по текущему курсу.</p>
+            <p class="subtitle" style="margin-bottom:12px;">Цена выхода задаётся в валюте договора; эквивалент в RUB считается по текущему курсу.</p>
             <form id="object-form" class="form" novalidate>
               <div class="form-grid">
                 <div class="field">
@@ -266,7 +266,7 @@
             <div class="section-header">
               <div>
                 <h2>Список объектов</h2>
-                <p class="subtitle" style="margin-bottom:0;">Эквивалент в KZT показывается только при заданном курсе валюты договора.</p>
+                <p class="subtitle" style="margin-bottom:0;">Эквивалент в RUB показывается только при заданном курсе валюты договора.</p>
               </div>
             </div>
             <div id="objects-empty" class="empty-state" hidden>Объектов пока нет.</div>
@@ -278,7 +278,7 @@
                     <th>Клиент</th>
                     <th>Договор</th>
                     <th>Цена выхода</th>
-                    <th>Эквивалент в KZT</th>
+                    <th>Эквивалент в RUB</th>
                     <th>Действие</th>
                   </tr>
                 </thead>
@@ -291,7 +291,7 @@
             <div class="section-header">
               <div>
                 <h2>Карточка объекта</h2>
-                <p class="subtitle" style="margin-bottom:0;">Полные данные по объекту, договору, клиенту и расчёту в KZT.</p>
+                <p class="subtitle" style="margin-bottom:0;">Полные данные по объекту, договору, клиенту и расчёту в RUB.</p>
               </div>
               <button id="object-card-close" class="btn btn-secondary btn-small" type="button">Закрыть карточку</button>
             </div>

@@ -95,17 +95,17 @@ class CatalogApiTests {
     }
 
     @Test
-    void fullCatalogCycleAndKztEquivalent() throws Exception {
+    void fullCatalogCycleAndRubEquivalent() throws Exception {
         LoginSession manager = loginAs("manager", "manager-pass");
 
         MvcResult clientResult = mockMvc.perform(postJson(manager, "/api/manager/clients",
-                        "{\"name\":\"  ООО Ромашка  \",\"phone\":\" +7 701 000 00 00 \",\"email\":\" info@romashka.kz \"}"))
+                        "{\"name\":\"  ООО Ромашка  \",\"phone\":\" +7 900 000 00 00 \",\"email\":\" info@example.org \"}"))
                 .andExpect(status().isCreated())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.id", notNullValue()))
                 .andExpect(jsonPath("$.name", is("ООО Ромашка")))
-                .andExpect(jsonPath("$.phone", is("+7 701 000 00 00")))
-                .andExpect(jsonPath("$.email", is("info@romashka.kz")))
+                .andExpect(jsonPath("$.phone", is("+7 900 000 00 00")))
+                .andExpect(jsonPath("$.email", is("info@example.org")))
                 .andReturn();
         long clientId = idOf(clientResult);
 
@@ -156,15 +156,15 @@ class CatalogApiTests {
                 .andExpect(jsonPath("$.contractEndsOn", is("2026-12-31")))
                 .andExpect(jsonPath("$.clientId", is((int) clientId)))
                 .andExpect(jsonPath("$.clientName", is("ООО Ромашка")))
-                .andExpect(jsonPath("$.clientPhone", is("+7 701 000 00 00")))
-                .andExpect(jsonPath("$.clientEmail", is("info@romashka.kz")))
+                .andExpect(jsonPath("$.clientPhone", is("+7 900 000 00 00")))
+                .andExpect(jsonPath("$.clientEmail", is("info@example.org")))
                 .andExpect(jsonPath("$.currencyCode", is("USD")))
                 .andExpect(jsonPath("$.currencySymbol", is("$")))
                 .andExpect(jsonPath("$.exitPrice", is(closeTo(150.0, 0.001))))
                 .andExpect(jsonPath("$.rateSet", is(false)))
-                .andExpect(jsonPath("$.kztPerUnit", nullValue()))
-                .andExpect(jsonPath("$.kztEquivalent", nullValue()))
-                .andExpect(jsonPath("$.rateNote", is("Курс USD не задан — эквивалент в KZT недоступен")))
+                .andExpect(jsonPath("$.rubPerUnit", nullValue()))
+                .andExpect(jsonPath("$.rubEquivalent", nullValue()))
+                .andExpect(jsonPath("$.rateNote", is("Курс USD не задан — эквивалент в RUB недоступен")))
                 .andExpect(jsonPath("$.rateEffectiveAt", nullValue()))
                 .andReturn();
         long objectId = idOf(objectResult);
@@ -178,15 +178,15 @@ class CatalogApiTests {
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].id", is((int) objectId)))
                 .andExpect(jsonPath("$[0].rateSet", is(false)))
-                .andExpect(jsonPath("$[0].kztEquivalent", nullValue()))
+                .andExpect(jsonPath("$[0].rubEquivalent", nullValue()))
                 .andExpect(jsonPath("$[0].rateNote", containsString("не задан")));
 
-        // Set USD rate 500 KZT per USD
+        // Set USD rate 500 RUB per USD
         Csrf rateCsrf = fetchCsrfForSession(manager.session());
         MvcResult rateResult = mockMvc.perform(post("/api/currencies/USD/rates")
                         .session(manager.session())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"kztPerUnit\": 500}")
+                        .content("{\"rubPerUnit\": 500}")
                         .cookie(rateCsrf.cookie)
                         .header("X-XSRF-TOKEN", rateCsrf.token))
                 .andExpect(status().isOk())
@@ -197,23 +197,23 @@ class CatalogApiTests {
         MvcResult cardWithRate = mockMvc.perform(get("/api/manager/objects/" + objectId).session(manager.session()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rateSet", is(true)))
-                .andExpect(jsonPath("$.kztPerUnit", is(closeTo(500.0, 0.0001))))
-                .andExpect(jsonPath("$.kztEquivalent", is(closeTo(75000.0, 0.001))))
+                .andExpect(jsonPath("$.rubPerUnit", is(closeTo(500.0, 0.0001))))
+                .andExpect(jsonPath("$.rubEquivalent", is(closeTo(75000.0, 0.001))))
                 .andExpect(jsonPath("$.rateNote", nullValue()))
                 .andExpect(jsonPath("$.rateEffectiveAt", is(effectiveAt)))
                 .andReturn();
         JsonNode cardNode = objectMapper.readTree(cardWithRate.getResponse().getContentAsString());
-        assertThat(cardNode.get("kztEquivalent").decimalValue()).isEqualByComparingTo("75000.00");
+        assertThat(cardNode.get("rubEquivalent").decimalValue()).isEqualByComparingTo("75000.00");
 
         // Update client: blank phone becomes null and changes are visible in contract/object views
         mockMvc.perform(putJson(manager, "/api/manager/clients/" + clientId,
-                        "{\"name\":\"ТОО Ромашка\",\"phone\":\"   \",\"email\":\"new@romashka.kz\"}"))
+                        "{\"name\":\"ТОО Ромашка\",\"phone\":\"   \",\"email\":\"new@example.org\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name", is("ТОО Ромашка")))
                 .andExpect(jsonPath("$.phone", nullValue()))
-                .andExpect(jsonPath("$.email", is("new@romashka.kz")));
+                .andExpect(jsonPath("$.email", is("new@example.org")));
 
-        // Update object: new price 200.50 USD => 100250.00 KZT, area removed
+        // Update object: new price 200.50 USD => 100250.00 RUB, area removed
         mockMvc.perform(putJson(manager, "/api/manager/objects/" + objectId,
                         "{\"contractId\":" + contractId + ",\"name\":\"Офис 2\",\"address\":\"ул. Абая 2\","
                                 + "\"areaSqm\":null,\"exitPrice\":200.50}"))
@@ -221,39 +221,39 @@ class CatalogApiTests {
                 .andExpect(jsonPath("$.name", is("Офис 2")))
                 .andExpect(jsonPath("$.areaSqm", nullValue()))
                 .andExpect(jsonPath("$.exitPrice", is(closeTo(200.5, 0.001))))
-                .andExpect(jsonPath("$.kztEquivalent", is(closeTo(100250.0, 0.001))))
+                .andExpect(jsonPath("$.rubEquivalent", is(closeTo(100250.0, 0.001))))
                 .andExpect(jsonPath("$.clientName", is("ТОО Ромашка")))
                 .andExpect(jsonPath("$.clientPhone", nullValue()))
-                .andExpect(jsonPath("$.clientEmail", is("new@romashka.kz")));
+                .andExpect(jsonPath("$.clientEmail", is("new@example.org")));
 
         mockMvc.perform(get("/api/manager/objects").session(manager.session()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].name", is("Офис 2")))
                 .andExpect(jsonPath("$[0].clientName", is("ТОО Ромашка")))
-                .andExpect(jsonPath("$[0].kztEquivalent", is(closeTo(100250.0, 0.001))));
+                .andExpect(jsonPath("$[0].rubEquivalent", is(closeTo(100250.0, 0.001))));
 
         mockMvc.perform(get("/api/manager/contracts").session(manager.session()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].clientName", is("ТОО Ромашка")));
 
-        // KZT contract: base currency, rateSet=true, kztPerUnit=1, equivalent equals exit price
-        MvcResult kztContract = mockMvc.perform(postJson(manager, "/api/manager/contracts",
-                        "{\"clientId\":" + clientId + ",\"number\":\"D-KZT\",\"currencyCode\":\"KZT\","
+        // RUB contract: base currency, rateSet=true, rubPerUnit=1, equivalent equals exit price
+        MvcResult rubContract = mockMvc.perform(postJson(manager, "/api/manager/contracts",
+                        "{\"clientId\":" + clientId + ",\"number\":\"D-RUB\",\"currencyCode\":\"RUB\","
                                 + "\"startsOn\":\"2026-01-01\",\"endsOn\":\"2026-06-30\"}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.currencyCode", is("KZT")))
-                .andExpect(jsonPath("$.currencySymbol", is("₸")))
+                .andExpect(jsonPath("$.currencyCode", is("RUB")))
+                .andExpect(jsonPath("$.currencySymbol", is("₽")))
                 .andReturn();
-        long kztContractId = idOf(kztContract);
+        long rubContractId = idOf(rubContract);
 
         mockMvc.perform(postJson(manager, "/api/manager/objects",
-                        "{\"contractId\":" + kztContractId + ",\"name\":\"Склад\",\"address\":\"ул. Складская 5\",\"exitPrice\":5000}"))
+                        "{\"contractId\":" + rubContractId + ",\"name\":\"Склад\",\"address\":\"ул. Складская 5\",\"exitPrice\":5000}"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.currencyCode", is("KZT")))
+                .andExpect(jsonPath("$.currencyCode", is("RUB")))
                 .andExpect(jsonPath("$.rateSet", is(true)))
-                .andExpect(jsonPath("$.kztPerUnit", is(1)))
-                .andExpect(jsonPath("$.kztEquivalent", is(closeTo(5000.0, 0.001))))
+                .andExpect(jsonPath("$.rubPerUnit", is(1)))
+                .andExpect(jsonPath("$.rubEquivalent", is(closeTo(5000.0, 0.001))))
                 .andExpect(jsonPath("$.rateNote", nullValue()))
                 .andExpect(jsonPath("$.rateEffectiveAt", nullValue()));
     }
@@ -607,7 +607,7 @@ class CatalogApiTests {
         var b=loginAs("second","test-two");
         var outsider=loginAs("other","test-three");
         var a=userRepository.findByLogin("cleaner").orElseThrow();
-        var site=createObject(manager,createContract(manager,createClient(manager,"А"),"Т1","KZT","2026-01-01","2026-12-31"),"Дом","Улица","1800");
+        var site=createObject(manager,createContract(manager,createClient(manager,"А"),"Т1","RUB","2026-01-01","2026-12-31"),"Дом","Улица","1800");
         var template="/api/manager/objects/"+site+"/tasks";
         mockMvc.perform(postJson(manager,template,"{}").param("name","Пол").param("mandatory","true")).andExpect(status().isOk());
         var plan="""
@@ -642,12 +642,12 @@ class CatalogApiTests {
         for(int i=0;i<2;i++) mockMvc.perform(postJson(manager,review+"approve","{}")).andExpect(status().isOk());
         assertThat(jdbcTemplate.queryForObject("select count(*) from shift_reviews",Long.class)).isEqualTo(2);
         jdbcTemplate.update("update work_logs set started_at=timestamp '2026-10-01 10:00:00',ended_at=case when shift_worker_id=(select min(id) from shift_workers) then timestamp '2026-10-01 10:30:00' else timestamp '2026-10-01 11:00:00' end");
-        mockMvc.perform(postJson(manager,"/api/currencies/USD/rates","{\"kztPerUnit\":100}")).andExpect(status().isOk());
+        mockMvc.perform(postJson(manager,"/api/currencies/USD/rates","{\"rubPerUnit\":100}")).andExpect(status().isOk());
         mockMvc.perform(postJson(manager,"/api/manager/materials","{}").param("name","Мыло").param("price","1").param("unit","л").param("currency","USD")).andExpect(status().isOk());
         String material=jdbcTemplate.queryForObject("select id from materials",Long.class).toString();
         mockMvc.perform(postJson(manager,review+"usage","{}").param("materialId",material).param("qty","0")).andExpect(status().isBadRequest());
         mockMvc.perform(postJson(manager,review+"usage","{}").param("materialId",material).param("qty","2")).andExpect(status().isOk());
-        mockMvc.perform(postJson(manager,"/api/currencies/USD/rates","{\"kztPerUnit\":200}")).andExpect(status().isOk());
+        mockMvc.perform(postJson(manager,"/api/currencies/USD/rates","{\"rubPerUnit\":200}")).andExpect(status().isOk());
         mockMvc.perform(get("/api/manager/report").session(manager.session())).andExpect(status().isOk())
             .andExpect(jsonPath("$.total.income").value(1800.0)).andExpect(jsonPath("$.total.cost").value(1200.0))
             .andExpect(jsonPath("$.total.profit").value(600.0)).andExpect(jsonPath("$.total.percent").value(50.0));

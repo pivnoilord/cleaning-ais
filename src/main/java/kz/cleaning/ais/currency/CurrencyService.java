@@ -18,7 +18,7 @@ import java.util.List;
 @Service
 public class CurrencyService {
 
-    private static final String BASE_CURRENCY = "KZT";
+    private static final String BASE_CURRENCY = "RUB";
 
     private final CurrencyRepository currencyRepository;
     private final CurrencyRateRepository currencyRateRepository;
@@ -52,7 +52,7 @@ public class CurrencyService {
             result.add(new CurrencyRateView(
                     rate.getId(),
                     currency.getCode(),
-                    rate.getKztPerUnit(),
+                    rate.getRubPerUnit(),
                     rate.getEffectiveAt(),
                     rate.getChangedBy().getLogin()
             ));
@@ -68,32 +68,32 @@ public class CurrencyService {
             return new CurrentRate(true, BigDecimal.ONE, null);
         }
         return currencyRateRepository.findTopByCurrencyCodeOrderByEffectiveAtDescIdDesc(currency.getCode())
-                .map(rate -> new CurrentRate(true, rate.getKztPerUnit(), rate.getEffectiveAt()))
+                .map(rate -> new CurrentRate(true, rate.getRubPerUnit(), rate.getEffectiveAt()))
                 .orElseGet(() -> new CurrentRate(false, null, null));
     }
 
     @Transactional
-    public CurrencyRateView setRate(String code, BigDecimal kztPerUnit, String changedByLogin) {
-        if (kztPerUnit == null || kztPerUnit.compareTo(BigDecimal.ZERO) <= 0) {
+    public CurrencyRateView setRate(String code, BigDecimal rubPerUnit, String changedByLogin) {
+        if (rubPerUnit == null || rubPerUnit.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BadRequestException("Курс должен быть больше нуля");
         }
 
         String normalizedCode = normalizeCode(code);
         if (BASE_CURRENCY.equals(normalizedCode)) {
-            throw new BadRequestException("Базовая валюта KZT фиксирована и не изменяется");
+            throw new BadRequestException("Базовая валюта RUB фиксирована и не изменяется");
         }
 
         Currency currency = getCurrencyOrThrow(normalizedCode);
         User changedBy = userRepository.findByLogin(changedByLogin)
                 .orElseThrow(() -> new NotFoundException("Пользователь не найден"));
 
-        CurrencyRate rate = new CurrencyRate(currency, kztPerUnit,
+        CurrencyRate rate = new CurrencyRate(currency, rubPerUnit,
                 LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS), changedBy);
         CurrencyRate saved = currencyRateRepository.save(rate);
         return new CurrencyRateView(
                 saved.getId(),
                 currency.getCode(),
-                saved.getKztPerUnit(),
+                saved.getRubPerUnit(),
                 saved.getEffectiveAt(),
                 changedBy.getLogin()
         );
@@ -117,7 +117,7 @@ public class CurrencyService {
                         currency.getSymbol(),
                         currency.getName(),
                         false,
-                        rate.getKztPerUnit(),
+                        rate.getRubPerUnit(),
                         true,
                         rate.getEffectiveAt()
                 ))
@@ -147,8 +147,7 @@ public class CurrencyService {
 
     private int currencyOrder(String code) {
         return switch (code) {
-            case "KZT" -> 0;
-            case "RUB" -> 1;
+            case "RUB" -> 0;
             case "USD" -> 2;
             case "EUR" -> 3;
             case "CNY" -> 4;

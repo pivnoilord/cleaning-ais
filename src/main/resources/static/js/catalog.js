@@ -496,13 +496,13 @@
       tr.appendChild(tdPrice);
 
       var tdEquivalent = document.createElement("td");
-      if (item.rateSet && item.kztEquivalent !== null && item.kztEquivalent !== undefined) {
-        tdEquivalent.textContent = api.formatMoney(item.kztEquivalent) + " ₸";
+      if (item.rateSet && item.rubEquivalent !== null && item.rubEquivalent !== undefined) {
+        tdEquivalent.textContent = api.formatMoney(item.rubEquivalent) + " ₽";
       } else {
         var noteSpan = document.createElement("span");
         noteSpan.className = "rate-warning";
         noteSpan.textContent = item.rateNote ||
-          ("Курс " + item.currencyCode + " не задан — эквивалент в KZT недоступен");
+          ("Курс " + item.currencyCode + " не задан — эквивалент в RUB недоступен");
         tdEquivalent.appendChild(noteSpan);
       }
       tr.appendChild(tdEquivalent);
@@ -704,28 +704,28 @@
       value: api.formatMoney(card.exitPrice) + " " + (card.currencySymbol || "") + " (" + (card.currencyCode || "") + ")"
     }];
 
-    if (card.rateSet && card.kztEquivalent !== null && card.kztEquivalent !== undefined) {
-      var isBase = Number(card.kztPerUnit) === 1 && !card.rateEffectiveAt;
+    if (card.rateSet && card.rubEquivalent !== null && card.rubEquivalent !== undefined) {
+      var isBase = Number(card.rubPerUnit) === 1 && !card.rateEffectiveAt;
       if (isBase) {
         calcRows.push({ label: "Курс", value: "Базовая валюта, курс 1" });
       } else {
         calcRows.push({
           label: "Курс",
-          value: "1 " + card.currencyCode + " = " + formatRate(card.kztPerUnit) + " KZT"
+          value: "1 " + card.currencyCode + " = " + formatRate(card.rubPerUnit) + " RUB"
         });
       }
-      calcRows.push({ label: "Эквивалент в KZT", value: api.formatMoney(card.kztEquivalent) + " ₸" });
+      calcRows.push({ label: "Эквивалент в RUB", value: api.formatMoney(card.rubEquivalent) + " ₽" });
       if (card.rateEffectiveAt) {
         calcRows.push({ label: "Дата курса", value: formatDateTime(card.rateEffectiveAt) });
       }
     } else {
       calcRows.push({
         label: "Курс",
-        value: card.rateNote || ("Курс " + card.currencyCode + " не задан — эквивалент в KZT недоступен"),
+        value: card.rateNote || ("Курс " + card.currencyCode + " не задан — эквивалент в RUB недоступен"),
         warning: true
       });
       calcRows.push({
-        label: "Эквивалент в KZT",
+        label: "Эквивалент в RUB",
         value: "Недоступен: курс " + card.currencyCode + " не задан",
         warning: true
       });

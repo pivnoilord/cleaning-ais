@@ -8,17 +8,17 @@ public class CurrencyView {
     private String symbol;
     private String name;
     private boolean base;
-    private BigDecimal currentKztPerUnit;
+    private BigDecimal currentRubPerUnit;
     private boolean rateSet;
     private LocalDateTime effectiveAt;
 
     public CurrencyView(String code, String symbol, String name, boolean base,
-                        BigDecimal currentKztPerUnit, boolean rateSet, LocalDateTime effectiveAt) {
+                        BigDecimal currentRubPerUnit, boolean rateSet, LocalDateTime effectiveAt) {
         this.code = code;
         this.symbol = symbol;
         this.name = name;
         this.base = base;
-        this.currentKztPerUnit = currentKztPerUnit;
+        this.currentRubPerUnit = currentRubPerUnit;
         this.rateSet = rateSet;
         this.effectiveAt = effectiveAt;
     }
@@ -39,8 +39,8 @@ public class CurrencyView {
         return base;
     }
 
-    public BigDecimal getCurrentKztPerUnit() {
-        return currentKztPerUnit;
+    public BigDecimal getCurrentRubPerUnit() {
+        return currentRubPerUnit;
     }
 
     public boolean isRateSet() {

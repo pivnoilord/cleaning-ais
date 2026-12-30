@@ -187,25 +187,25 @@ class CleaningAisApplicationTests {
         // initial list
         mockMvc.perform(get("/api/currencies").session(manager.session()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(5)))
-                .andExpect(jsonPath("$[0].code", is("KZT")))
+                .andExpect(jsonPath("$", hasSize(4)))
+                .andExpect(jsonPath("$[0].code", is("RUB")))
                 .andExpect(jsonPath("$[0].base", is(true)))
-                .andExpect(jsonPath("$[0].currentKztPerUnit", is(1)))
-                .andExpect(jsonPath("$[2].code", is("USD")))
-                .andExpect(jsonPath("$[2].rateSet", is(false)))
-                .andExpect(jsonPath("$[2].currentKztPerUnit", nullValue()));
+                .andExpect(jsonPath("$[0].currentRubPerUnit", is(1)))
+                .andExpect(jsonPath("$[1].code", is("USD")))
+                .andExpect(jsonPath("$[1].rateSet", is(false)))
+                .andExpect(jsonPath("$[1].currentRubPerUnit", nullValue()));
 
         // set USD rate
         Csrf csrf = fetchCsrfForSession(manager.session());
         MvcResult firstRateResult = mockMvc.perform(post("/api/currencies/USD/rates")
                         .session(manager.session())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"kztPerUnit\": 495.50000000}")
+                        .content("{\"rubPerUnit\": 495.50000000}")
                         .cookie(csrf.cookie)
                         .header("X-XSRF-TOKEN", csrf.token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currencyCode", is("USD")))
-                .andExpect(jsonPath("$.kztPerUnit", is(closeTo(495.5, 0.0001))))
+                .andExpect(jsonPath("$.rubPerUnit", is(closeTo(495.5, 0.0001))))
                 .andExpect(jsonPath("$.changedByLogin", is("manager")))
                 .andReturn();
         String firstEffectiveAt = objectMapper.readTree(firstRateResult.getResponse().getContentAsString())
@@ -219,9 +219,9 @@ class CleaningAisApplicationTests {
         // list shows current rate with the same effectiveAt as the POST response
         MvcResult listAfterFirst = mockMvc.perform(get("/api/currencies").session(manager.session()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[2].code", is("USD")))
-                .andExpect(jsonPath("$[2].rateSet", is(true)))
-                .andExpect(jsonPath("$[2].currentKztPerUnit", is(closeTo(495.5, 0.0001))))
+                .andExpect(jsonPath("$[1].code", is("USD")))
+                .andExpect(jsonPath("$[1].rateSet", is(true)))
+                .andExpect(jsonPath("$[1].currentRubPerUnit", is(closeTo(495.5, 0.0001))))
                 .andReturn();
         JsonNode usdInList = null;
         for (JsonNode item : objectMapper.readTree(listAfterFirst.getResponse().getContentAsString())) {
@@ -248,7 +248,7 @@ class CleaningAisApplicationTests {
         MvcResult secondRateResult = mockMvc.perform(post("/api/currencies/USD/rates")
                         .session(manager.session())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"kztPerUnit\": 500.00000000}")
+                        .content("{\"rubPerUnit\": 500.00000000}")
                         .cookie(csrf2.cookie)
                         .header("X-XSRF-TOKEN", csrf2.token))
                 .andExpect(status().isOk())
@@ -260,8 +260,8 @@ class CleaningAisApplicationTests {
         MvcResult historyAfterSecond = mockMvc.perform(get("/api/currencies/USD/history").session(manager.session()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].kztPerUnit", is(closeTo(500.0, 0.0001))))
-                .andExpect(jsonPath("$[1].kztPerUnit", is(closeTo(495.5, 0.0001))))
+                .andExpect(jsonPath("$[0].rubPerUnit", is(closeTo(500.0, 0.0001))))
+                .andExpect(jsonPath("$[1].rubPerUnit", is(closeTo(495.5, 0.0001))))
                 .andReturn();
         JsonNode history = objectMapper.readTree(historyAfterSecond.getResponse().getContentAsString());
         assertEquals(secondEffectiveAt, history.get(0).get("effectiveAt").asText(),
@@ -271,7 +271,7 @@ class CleaningAisApplicationTests {
     }
 
     @Test
-    void invalidRatesAndKztProtectionAndCleanerForbidden() throws Exception {
+    void invalidRatesAndRubProtectionAndCleanerForbidden() throws Exception {
         LoginSession manager = loginAs("manager", "manager-pass");
         Csrf managerCsrf = fetchCsrfForSession(manager.session());
 
@@ -279,7 +279,7 @@ class CleaningAisApplicationTests {
         mockMvc.perform(post("/api/currencies/USD/rates")
                         .session(manager.session())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"kztPerUnit\": 0}")
+                        .content("{\"rubPerUnit\": 0}")
                         .cookie(managerCsrf.cookie)
                         .header("X-XSRF-TOKEN", managerCsrf.token))
                 .andExpect(status().isBadRequest());
@@ -289,21 +289,21 @@ class CleaningAisApplicationTests {
         mockMvc.perform(post("/api/currencies/USD/rates")
                         .session(manager.session())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"kztPerUnit\": -1}")
+                        .content("{\"rubPerUnit\": -1}")
                         .cookie(managerCsrf2.cookie)
                         .header("X-XSRF-TOKEN", managerCsrf2.token))
                 .andExpect(status().isBadRequest());
 
-        // KZT cannot be changed
+        // RUB cannot be changed
         Csrf managerCsrf3 = fetchCsrfForSession(manager.session());
-        mockMvc.perform(post("/api/currencies/KZT/rates")
+        mockMvc.perform(post("/api/currencies/RUB/rates")
                         .session(manager.session())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"kztPerUnit\": 2}")
+                        .content("{\"rubPerUnit\": 2}")
                         .cookie(managerCsrf3.cookie)
                         .header("X-XSRF-TOKEN", managerCsrf3.token))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error", containsString("KZT")));
+                .andExpect(jsonPath("$.error", containsString("RUB")));
 
         // cleaner cannot set rate
         LoginSession cleaner = loginAs("cleaner", "cleaner-pass");
@@ -311,7 +311,7 @@ class CleaningAisApplicationTests {
         mockMvc.perform(post("/api/currencies/USD/rates")
                         .session(cleaner.session())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"kztPerUnit\": 500}")
+                        .content("{\"rubPerUnit\": 500}")
                         .cookie(cleanerCsrf.cookie)
                         .header("X-XSRF-TOKEN", cleanerCsrf.token))
                 .andExpect(status().isForbidden());
@@ -343,7 +343,7 @@ class CleaningAisApplicationTests {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.error", notNullValue()));
 
-        // valid form-urlencoded but without kztPerUnit -> 400 JSON (not 415/500)
+        // valid form-urlencoded but without rubPerUnit -> 400 JSON (not 415/500)
         Csrf csrf3 = fetchCsrfForSession(manager.session());
         mockMvc.perform(post("/api/currencies/EUR/rates")
                         .session(manager.session())
@@ -354,18 +354,18 @@ class CleaningAisApplicationTests {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.error", notNullValue()));
 
-        // non-numeric form value kztPerUnit=abc -> 400 JSON (not 500)
+        // non-numeric form value rubPerUnit=abc -> 400 JSON (not 500)
         Csrf csrf4 = fetchCsrfForSession(manager.session());
         mockMvc.perform(post("/api/currencies/EUR/rates")
                         .session(manager.session())
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                        .param("kztPerUnit", "abc")
+                        .param("rubPerUnit", "abc")
                         .cookie(csrf4.cookie)
                         .header("X-XSRF-TOKEN", csrf4.token))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.error", notNullValue()))
-                .andExpect(jsonPath("$.error", containsString("kztPerUnit")));
+                .andExpect(jsonPath("$.error", containsString("rubPerUnit")));
 
         assertThat(currencyRateRepository.count()).isZero();
     }
@@ -376,7 +376,7 @@ class CleaningAisApplicationTests {
 
         mockMvc.perform(get("/api/currencies").session(cleaner.session()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(5)));
+                .andExpect(jsonPath("$", hasSize(4)));
 
         mockMvc.perform(get("/api/currencies/USD/history").session(cleaner.session()))
                 .andExpect(status().isForbidden());
