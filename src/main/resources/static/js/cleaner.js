@@ -136,6 +136,23 @@
     renderAll();
   }
 
+  async function loadShifts() {
+    var target = document.getElementById("shifts-list");
+    if (!target) return;
+    try {
+      var response = await window.AppApi.apiFetch("/api/cleaner/shifts", { method: "GET" });
+      var shifts = await window.AppApi.readJsonSafe(response) || [];
+      target.innerHTML = "";
+      if (!shifts.length) { target.textContent = "Назначенных смен пока нет."; return; }
+      shifts.forEach(function (shift) {
+        var item = document.createElement("div");
+        item.className = "rate-item";
+        item.textContent = shift.objectName + " · " + new Date(shift.startsAt).toLocaleString() + " — " + new Date(shift.endsAt).toLocaleString() + " · " + shift.exitPriceKzt + " ₸";
+        target.appendChild(item);
+      });
+    } catch (e) { target.textContent = "Не удалось загрузить расписание."; }
+  }
+
   async function logout() {
     try {
       await window.AppApi.refreshCsrf();
@@ -156,6 +173,7 @@
     await window.AppApi.refreshCsrf().catch(function () {});
     await loadMe();
     await loadCurrencies();
+    await loadShifts();
   }
 
   logoutBtn.addEventListener("click", logout);
