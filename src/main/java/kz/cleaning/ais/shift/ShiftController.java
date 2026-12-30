@@ -105,7 +105,9 @@ public class ShiftController {
         check(Set.of("PLANNED","IN_PROGRESS","REWORK").contains(state),"Смена закрыта");
         var now=LocalDateTime.now(ZoneOffset.UTC).truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         if(action.equals("start")){
-            check(db.queryForObject("select count(*) from work_logs where shift_worker_id=? and ended_at is null",Long.class,assignment)==0,"Работа уже начата");
+            long worker=uid(p);
+            one("select id from users where id=? for update",worker);
+            check(db.queryForObject("select count(*) from work_logs l join shift_workers w on w.id=l.shift_worker_id where w.worker_id=? and ended_at is null",Long.class,worker)==0,"Работа уже начата");
             db.update("insert into work_logs(shift_worker_id,started_at,kind) values(?,?,?)",assignment,now,state.equals("REWORK")?"REWORK":"PRIMARY");
             db.update("update shifts set status='IN_PROGRESS' where id=? and status='PLANNED'",id);
         } else check(db.update("update work_logs set ended_at=? where shift_worker_id=? and ended_at is null and started_at<?",now,assignment,now)==1,"Нет открытого интервала с более ранним началом");
@@ -161,6 +163,9 @@ public class ShiftController {
         editable(id,p);
         check(db.queryForObject("select count(*) from shift_tasks where shift_id=? and mandatory and not done",Long.class,id)==0,"Выполните обязательные задачи");
         check(db.queryForObject("select count(*) from work_logs l join shift_workers w on w.id=l.shift_worker_id where w.shift_id=? and ended_at is null",Long.class,id)==0,"Завершите работу всей бригады");
+        if ("REWORK".equals(lock(id).get("status"))) {
+            check(db.queryForObject("select count(*) from work_logs l join shift_workers w on w.id=l.shift_worker_id where w.shift_id=? and l.kind='REWORK' and l.started_at >= (select max(reviewed_at) from shift_reviews where shift_id=?)",Long.class,id,id)>0,"Отметьте время доработки");
+        }
         db.update("update shifts set status='SUBMITTED' where id=?",id);
     }
 

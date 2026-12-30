@@ -5,6 +5,9 @@
 
   var tabButtons = Array.prototype.slice.call(document.querySelectorAll(".tab-btn"));
   var tabPanels = {
+    work: document.getElementById("tab-work"),
+    costs: document.getElementById("tab-costs"),
+    report: document.getElementById("tab-report"),
     currencies: document.getElementById("tab-currencies"),
     clients: document.getElementById("tab-clients"),
     contracts: document.getElementById("tab-contracts"),
@@ -134,7 +137,9 @@
         tabPanels[key].hidden = key !== name;
       }
     });
-    if (name === "clients") {
+    if (["work", "costs", "report"].includes(name)) {
+      document.dispatchEvent(new CustomEvent("operations", { detail: name }));
+    } else if (name === "clients") {
       loadClients();
     } else if (name === "contracts") {
       loadClients().then(function () { return loadContracts(); });

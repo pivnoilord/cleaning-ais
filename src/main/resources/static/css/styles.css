@@ -12,6 +12,36 @@
   --radius: 14px;
 }
 
+.operations { margin-bottom: 20px; overflow-wrap: anywhere; }
+.operations .op-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.operations form.op-row { align-items: end; margin: 14px 0; }
+.operations .field { flex: 1 1 175px; min-width: 0; }
+.operations input, .operations select { max-width: 100%; min-width: 0; }
+.operations .op-check { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-right: 14px; }
+.operations .op-check input { width: 20px; height: 20px; accent-color: var(--primary); }
+.operations fieldset { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: 10px; }
+.operations summary { cursor: pointer; padding: 12px 0; font-weight: 600; color: var(--primary); }
+.operations [role="alert"] { color: var(--danger); }
+.operations [role="alert"]:empty { display: none; }
+.operations [role="status"] { color: var(--primary); }
+.operations .op-state { background: #e3f4ed; color: var(--primary-dark); padding: 5px 12px; border-radius: 20px; }
+.operations .op-photos img { width: 90px; height: 90px; border-radius: 8px; object-fit: cover; margin: 3px; }
+.operations blockquote { border-left: 4px solid #d78e21; padding: 10px; margin: 12px 0; background: #fff7ec; }
+.operations .op-breakdown { border-top: 1px solid var(--border); break-inside: avoid; }
+.operations tfoot { font-weight: 700; }
+@media print {
+  @page { size: landscape; margin: 12mm; }
+  body:has(#tab-report:not([hidden])) .container > :not(#tab-report),
+  #tab-report > :not(.statement), .no-print { display: none !important; }
+  body, html { background: white !important; }
+  #tab-report, #tab-report .statement { display: block; padding: 0; border: none; box-shadow: none; }
+  #tab-report[hidden] { display: none; }
+  #tab-report .table-wrap { overflow: visible; }
+  #tab-report table { width: 100%; min-width: 0; }
+  #tab-report th, #tab-report td { font-size: 10pt; padding: 6px; white-space: normal; }
+  #tab-report tr { break-inside: avoid; }
+}
+
 * {
   box-sizing: border-box;
 }

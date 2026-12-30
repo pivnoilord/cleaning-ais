@@ -30,7 +30,13 @@
         <button id="tab-btn-clients" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-clients" data-tab="clients" tabindex="-1">Клиенты</button>
         <button id="tab-btn-contracts" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-contracts" data-tab="contracts" tabindex="-1">Договоры</button>
         <button id="tab-btn-objects" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-objects" data-tab="objects" tabindex="-1">Объекты</button>
+        <button id="tab-btn-work" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-work" data-tab="work" tabindex="-1">Смены</button>
+        <button id="tab-btn-costs" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-costs" data-tab="costs" tabindex="-1">Затраты</button>
+        <button id="tab-btn-report" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-report" data-tab="report" tabindex="-1">Отчёт</button>
       </div>
+      <section id="tab-work" class="operations stack" role="tabpanel" aria-labelledby="tab-btn-work" hidden></section>
+      <section id="tab-costs" class="operations stack" role="tabpanel" aria-labelledby="tab-btn-costs" hidden></section>
+      <section id="tab-report" class="operations stack" role="tabpanel" aria-labelledby="tab-btn-report" hidden></section>
 
       <div id="tab-currencies" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-currencies">
         <div class="grid">
@@ -299,5 +305,6 @@
   <script src="/js/api.js"></script>
   <script src="/js/manager.js"></script>
   <script src="/js/catalog.js"></script>
+  <script src="/js/operations.js"></script>
 </body>
 </html>

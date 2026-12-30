@@ -1,6 +1,35 @@
-# Схема БД (Этапы 1–2)
+# Схема БД и связи таблиц
 
-Схема управляется Flyway. Миграции:
+Схемой управляет Flyway. В базе PostgreSQL 17 и в профиле H2 применяются одни и те же SQL-файлы. На диаграмме линия от родителя к дочерней таблице означает внешний ключ. Окружность со стороны родителя допускает отсутствие ссылки.
+
+```mermaid
+erDiagram
+    users ||--o{ currency_rates : changed_by
+    currencies ||--o{ currency_rates : currency_code
+    clients ||--o{ contracts : client_id
+    currencies ||--o{ contracts : currency_code
+    contracts ||--o{ cleaning_objects : contract_id
+    cleaning_objects ||--o{ shifts : object_id
+    shifts ||--o{ shift_workers : shift_id
+    users ||--o{ shift_workers : worker_id
+    shift_workers ||--o{ work_logs : shift_worker_id
+    cleaning_objects ||--o{ site_tasks : object_id
+    shifts ||--o{ shift_tasks : shift_id
+    shifts ||--o{ shift_photos : shift_id
+    users ||--o{ shift_photos : author
+    shifts ||--o{ shift_reviews : shift_id
+    users ||--o{ shift_reviews : reviewer
+    users ||--o{ worker_rates : worker_id
+    currencies ||--o{ worker_rates : currency
+    currency_rates |o--o{ worker_rates : rate_id
+    currencies ||--o{ materials : currency
+    currency_rates |o--o{ materials : rate_id
+    materials ||--o{ material_usage : material_id
+    shifts ||--o{ material_usage : shift_id
+    users ||--o{ material_usage : recorded_by
+```
+
+## Миграции каталога и пользователей
 
 - `V1__create_users.sql` — таблица пользователей.
 - `V2__create_currencies.sql` — справочник валют и история курсов + начальные данные валют.
@@ -160,6 +189,44 @@
 - **Если курс валюты не задан** (нет записей в `currency_rates` для небазовой валюты): `rateSet = false`, `kztPerUnit = null`, `kztEquivalent = null`, а в поле `rateNote` возвращается честная пометка `Курс <CODE> не задан — эквивалент в KZT недоступен`. При наличии курса `rateNote = null`, а `rateEffectiveAt` содержит дату/время курса (UTC, `LocalDateTime`).
 - Валюты не удаляются и не меняются при изменении курса: установка нового курса добавляет запись в историю, и эквиваленты во всех карточках/списках объектов начинают считаться по новому текущему курсу.
 
-## Этап 3
+## V4. Смена и бригада
 
 `shifts` хранит объект, период и зафиксированную цену выхода в KZT. `shift_workers` связывает смену с клинером и хранит снимок его почасовой ставки. Уникальное ограничение `(shift_id, worker_id)` исключает повторное назначение.
+
+Период задают `starts_at` и `ends_at`. Окончание должно быть позже начала. `exit_price_kzt` хранит положительную цену, вычисленную при создании по действующему курсу. В `shift_workers.hourly_rate_snapshot` у каждого назначения своя неотрицательная ставка. При удалении смены внешний ключ `shift_workers.shift_id` предусматривает каскадное удаление назначений.
+
+## V5. Фактическое время
+
+В `shifts` добавлены `status` (изначально PLANNED) и `note` до 1000 символов. В `work_logs` каждая строка относится к конкретному назначению через `shift_worker_id`. Сервер фиксирует время UTC. `kind` принимает PRIMARY для обычной работы и REWORK для доработки. У открытого интервала `ended_at` равен NULL. У закрытого конец строго позже `started_at`. При отметке времени контроллер блокирует строку смены на время транзакции, поэтому проверка открытого интервала и запись отметки выполняются последовательно.
+
+## V6. Задачи и фото
+
+- `site_tasks` задаёт шаблон для объекта. Пункт содержит название до 200 символов и признак обязательности.
+- При создании смены приложение копирует название и обязательность в `shift_tasks`. Поле `done` изначально равно FALSE. Отсутствие внешнего ключа на шаблон позволяет менять шаблон без пересмотра истории.
+- В `shift_photos` каждая фотография связана со сменой и автором. Тип изображения хранится в `mime`, содержимое — в `content` типа BYTEA. Выдача идёт через защищённый маршрут, внешнего публичного URL у файла нет.
+
+## V7. История проверки
+
+Таблица `shift_reviews` хранит смену, проверившего пользователя, момент проверки UTC (`reviewed_at`), решение (`decision`) и замечание (`note`). У смены поле `note` очищается при приёмке, ранее записанное замечание остаётся в истории.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PLANNED
+    PLANNED --> IN_PROGRESS : начало работы
+    IN_PROGRESS --> SUBMITTED : сдача
+    SUBMITTED --> REWORK : возврат с замечанием
+    REWORK --> SUBMITTED : повторная сдача
+    SUBMITTED --> APPROVED : приёмка
+```
+
+## V8. Ставки и расход материалов
+
+| Таблица | Назначение и ограничения |
+|---|---|
+| `materials` | Название до 150 символов и единица до 30 символов. Цена за единицу в исходной валюте и в KZT |
+| `worker_rates` | История введённых руководителем ставок конкретного клинера. При записи обновляется текущая ставка `users.hourly_rate` в KZT |
+| `material_usage` | Фактический расход на смену. `qty` — положительное количество NUMERIC(12,3), `price` — снимок цены единицы в KZT, `recorded_by` — автор |
+
+В `materials` и `worker_rates` поля `price` и `currency` описывают исходную сумму, а `kzt` хранит положительный результат пересчёта с двумя десятичными знаками. Поле `rate_id` указывает на использованную версию курса. Для KZT ссылка пуста, множитель равен единице. Для иностранной валюты итог округляется по HALF_UP.
+
+При расчёте труда используется ставка из назначения, при расчёте материалов — цена из фактического расхода. Складские остатки не ведутся. Отчёт строится по данным смен, отдельной таблицы доходов нет.

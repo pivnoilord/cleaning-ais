@@ -86,11 +86,9 @@ class CatalogApiTests {
 
     @BeforeEach
     void setUp() {
-        jdbcTemplate.execute("SET REFERENTIAL_INTEGRITY FALSE");
-        for (String table : List.of("shift_workers", "shifts", "cleaning_objects", "contracts", "clients", "currency_rates", "users")) {
-            jdbcTemplate.execute("TRUNCATE TABLE " + table);
+        for (String table : List.of("material_usage","materials","worker_rates","shift_reviews","shift_photos","shift_tasks","site_tasks","work_logs","shift_workers", "shifts", "cleaning_objects", "contracts", "clients", "currency_rates", "users")) {
+            jdbcTemplate.execute("DELETE FROM " + table);
         }
-        jdbcTemplate.execute("SET REFERENTIAL_INTEGRITY TRUE");
 
         userRepository.save(new User("manager", passwordEncoder.encode("manager-pass"), "Руководитель", Role.MANAGER, null, true));
         userRepository.save(new User("cleaner", passwordEncoder.encode("cleaner-pass"), "Клинер", Role.CLEANER, new BigDecimal("1500.00"), true));
@@ -598,6 +596,61 @@ class CatalogApiTests {
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '4' AND success = TRUE",
                 Integer.class);
         assertThat(applied).as("Flyway migration V3 must be recorded as successful").isEqualTo(1);
+    }
+
+    @Test
+    void teamWorkflow() throws Exception {
+        var manager=loginAs("manager","manager-pass");
+        var first=loginAs("cleaner","cleaner-pass");
+        var second=userRepository.save(new User("second",passwordEncoder.encode("test-two"),"Два",Role.CLEANER,new BigDecimal("500"),true));
+        userRepository.save(new User("other",passwordEncoder.encode("test-three"),"Три",Role.CLEANER,BigDecimal.ONE,true));
+        var b=loginAs("second","test-two");
+        var outsider=loginAs("other","test-three");
+        var a=userRepository.findByLogin("cleaner").orElseThrow();
+        var site=createObject(manager,createContract(manager,createClient(manager,"А"),"Т1","KZT","2026-01-01","2026-12-31"),"Дом","Улица","1800");
+        var template="/api/manager/objects/"+site+"/tasks";
+        mockMvc.perform(postJson(manager,template,"{}").param("name","Пол").param("mandatory","true")).andExpect(status().isOk());
+        var plan="""
+                {"objectId":%d,"startsAt":"2026-10-01T10:00","endsAt":"2026-10-01T11:00","workerIds":[%d,%d]}
+                """;
+        var base="/api/manager/shifts";
+        mockMvc.perform(postJson(manager,base,plan.formatted(site,a.getId(),a.getId()))).andExpect(status().isBadRequest());
+        jdbcTemplate.update("update users set hourly_rate=500 where role='CLEANER'");
+        long id=idOf(mockMvc.perform(postJson(manager,base,plan.formatted(site,a.getId(),second.getId()))).andExpect(status().isOk()).andReturn());
+        jdbcTemplate.update("update users set hourly_rate=900 where role='CLEANER'");
+        jdbcTemplate.update("update cleaning_objects set exit_price=22");
+        jdbcTemplate.update("delete from site_tasks");
+        String mine="/api/cleaner/shifts", path=mine+"/"+id+"/", review=base+"/"+id+"/";
+        for(var who:List.of(first,b)) mockMvc.perform(get(mine).session(who.session())).andExpect(jsonPath("$",hasSize(1)))
+                .andExpect(jsonPath("$[0].workers").doesNotExist()).andExpect(jsonPath("$[0].tasks",hasSize(1)));
+        mockMvc.perform(get(mine).session(outsider.session())).andExpect(jsonPath("$",hasSize(0)));
+        mockMvc.perform(postJson(outsider,path+"start","{}")).andExpect(status().isNotFound());
+        mockMvc.perform(postJson(first,review+"approve","{}")).andExpect(status().isForbidden());
+        mockMvc.perform(postJson(first,path+"start","{}")).andExpect(status().isOk());
+        mockMvc.perform(postJson(first,path+"start","{}")).andExpect(status().isBadRequest());
+        mockMvc.perform(postJson(first,path+"submit","{}")).andExpect(status().isBadRequest());
+        var task=jdbcTemplate.queryForObject("select id from shift_tasks",Long.class);
+        mockMvc.perform(postJson(first,path+"task","{}").param("taskId",task.toString()).param("done","true")).andExpect(status().isOk());
+        mockMvc.perform(postJson(first,path+"submit","{}")).andExpect(status().isBadRequest());
+        mockMvc.perform(postJson(first,path+"stop","{}")).andExpect(status().isOk());
+        mockMvc.perform(postJson(b,path+"start","{}")).andExpect(status().isOk());
+        mockMvc.perform(postJson(b,path+"stop","{}")).andExpect(status().isOk());
+        mockMvc.perform(postJson(first,path+"submit","{}")).andExpect(status().isOk());
+        mockMvc.perform(postJson(manager,review+"return","{}").param("note","Повторить")).andExpect(status().isOk());
+        mockMvc.perform(postJson(first,path+"submit","{}")).andExpect(status().isBadRequest());
+        for(String action:List.of("start","stop","submit")) mockMvc.perform(postJson(first,path+action,"{}")).andExpect(status().isOk());
+        for(int i=0;i<2;i++) mockMvc.perform(postJson(manager,review+"approve","{}")).andExpect(status().isOk());
+        assertThat(jdbcTemplate.queryForObject("select count(*) from shift_reviews",Long.class)).isEqualTo(2);
+        jdbcTemplate.update("update work_logs set started_at=timestamp '2026-10-01 10:00:00',ended_at=case when shift_worker_id=(select min(id) from shift_workers) then timestamp '2026-10-01 10:30:00' else timestamp '2026-10-01 11:00:00' end");
+        mockMvc.perform(postJson(manager,"/api/currencies/USD/rates","{\"kztPerUnit\":100}")).andExpect(status().isOk());
+        mockMvc.perform(postJson(manager,"/api/manager/materials","{}").param("name","Мыло").param("price","1").param("unit","л").param("currency","USD")).andExpect(status().isOk());
+        String material=jdbcTemplate.queryForObject("select id from materials",Long.class).toString();
+        mockMvc.perform(postJson(manager,review+"usage","{}").param("materialId",material).param("qty","0")).andExpect(status().isBadRequest());
+        mockMvc.perform(postJson(manager,review+"usage","{}").param("materialId",material).param("qty","2")).andExpect(status().isOk());
+        mockMvc.perform(postJson(manager,"/api/currencies/USD/rates","{\"kztPerUnit\":200}")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/manager/report").session(manager.session())).andExpect(status().isOk())
+            .andExpect(jsonPath("$.total.income").value(1800.0)).andExpect(jsonPath("$.total.cost").value(1200.0))
+            .andExpect(jsonPath("$.total.profit").value(600.0)).andExpect(jsonPath("$.total.percent").value(50.0));
     }
 
     private long createClient(LoginSession manager, String name) throws Exception {
