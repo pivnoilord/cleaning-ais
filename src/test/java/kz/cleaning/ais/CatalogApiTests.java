@@ -86,13 +86,11 @@ class CatalogApiTests {
 
     @BeforeEach
     void setUp() {
-        shiftWorkerRepository.deleteAll();
-        shiftRepository.deleteAll();
-        cleaningObjectRepository.deleteAll();
-        contractRepository.deleteAll();
-        clientRepository.deleteAll();
-        currencyRateRepository.deleteAll();
-        userRepository.deleteAll();
+        jdbcTemplate.execute("SET REFERENTIAL_INTEGRITY FALSE");
+        for (String table : List.of("shift_workers", "shifts", "cleaning_objects", "contracts", "clients", "currency_rates", "users")) {
+            jdbcTemplate.execute("TRUNCATE TABLE " + table);
+        }
+        jdbcTemplate.execute("SET REFERENTIAL_INTEGRITY TRUE");
 
         userRepository.save(new User("manager", passwordEncoder.encode("manager-pass"), "Руководитель", Role.MANAGER, null, true));
         userRepository.save(new User("cleaner", passwordEncoder.encode("cleaner-pass"), "Клинер", Role.CLEANER, new BigDecimal("1500.00"), true));
