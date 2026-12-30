@@ -1,0 +1,8 @@
+server:
+  address: 127.0.0.1
+
+app:
+  demo-seed: ${APP_DEMO_SEED:true}
+  demo-scenario: true
+  manager-password: ${APP_MANAGER_PASSWORD:demo-manager}
+  cleaner-password: ${APP_CLEANER_PASSWORD:demo-cleaner}

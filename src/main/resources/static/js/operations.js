@@ -118,9 +118,10 @@
 
   function report(data, filter, objects) {
     const site = objects.find(o => String(o.id) === filter.objectId);
+    const unit = !filter.currency || filter.currency === "RUB" ? "₽" : filter.currency;
     const amounts = r => ["income", "labor", "materials", "cost", "profit"].map(k => `<td>${money(r[k])}</td>`).join("")
       + `<td>${r.percent == null ? "Не рассчитывается" : money(r.percent) + "%"}</td>`;
-    return `<section class="section statement"><h2>Рентабельность объектов · ${esc(filter.currency || "RUB")}</h2>
+    return `<section class="section statement"><h2>Рентабельность объектов · ${esc(unit)}</h2>
       <p>${esc(site?.name || "Все объекты")} · ${filter.from ? "с " + stamp(filter.from) : "с начала учёта"} · ${filter.to ? "до " + stamp(filter.to) : "без даты окончания"}</p>
       <div class="table-wrap"><table><thead><tr><th>Смена</th><th>Доход</th><th>ФОТ</th><th>Материалы</th><th>Затраты</th><th>Прибыль</th><th>Рентабельность</th></tr></thead>
       <tbody>${data.rows.map(r => `<tr><td>№${r.id} · ${esc(r.name)}<br>${stamp(r.starts_at)} · ${labels[r.status]}</td>${amounts(r)}</tr>`).join("")}</tbody>

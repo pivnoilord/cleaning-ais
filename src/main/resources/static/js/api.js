@@ -12,10 +12,37 @@
       toggle.setAttribute("aria-label", "Включить " + (dark ? "светлую" : "тёмную") + " тему");
     }
     theme(document.cookie.split("; ").includes("appearance=dark"));
-    toggle.onclick = () => {
+    let switchingTheme = false;
+    toggle.onclick = async () => {
+      if (switchingTheme) return;
       const dark = !document.documentElement.classList.contains("dark");
-      theme(dark);
-      document.cookie = "appearance=" + (dark ? "dark" : "light") + "; Path=/; SameSite=Lax; Max-Age=31536000";
+      const applyTheme = () => {
+        theme(dark);
+        document.cookie = "appearance=" + (dark ? "dark" : "light") + "; Path=/; SameSite=Lax; Max-Age=31536000";
+      };
+      if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        applyTheme();
+        return;
+      }
+
+      const button = toggle.getBoundingClientRect();
+      const x = button.left + button.width / 2;
+      const y = button.top + button.height / 2;
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      switchingTheme = true;
+      const transition = document.startViewTransition(applyTheme);
+      try {
+        await transition.ready;
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 480, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" }
+        );
+      } catch {
+        // A skipped transition still applies the theme.
+      } finally {
+        await transition.finished.catch(() => {});
+        switchingTheme = false;
+      }
     };
     tools.append(toggle);
   }
