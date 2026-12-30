@@ -175,4 +175,36 @@ public class ShiftController {
         db.update("insert into shift_reviews(shift_id,reviewer,reviewed_at,decision,note) values(?,?,?,?,?)",id,uid(p),LocalDateTime.now(ZoneOffset.UTC),next,comment);
         db.update("update shifts set status=?,note=? where id=?",next,comment,id);
     }
+
+    record Quote(Long version,BigDecimal kzt){}
+    Quote quote(BigDecimal price,String currency){
+        check(price.signum()>0 && price.scale()<=2 && price.compareTo(BigDecimal.TEN.pow(10))<0,"Проверьте цену");
+        if(currency.equals("KZT")) return new Quote(null,price);
+        var list=db.queryForList("select id,kzt_per_unit from currency_rates where currency_code=? order by effective_at desc,id desc limit 1",currency);
+        check(!list.isEmpty(),"Курс не задан");
+        var r=list.getFirst();
+        var kzt=price.multiply((BigDecimal)r.get("kzt_per_unit")).setScale(2,HALF_UP);
+        check(kzt.signum()>0 && kzt.precision()<=12,"Сумма вне диапазона");
+        return new Quote((Long)r.get("id"),kzt);
+    }
+    @GetMapping("/manager/materials")
+    public List<?> materials(){return db.queryForList("select * from materials order by id");}
+
+    @PostMapping("/manager/materials")
+    public void material(@RequestParam String name,@RequestParam String unit,@RequestParam BigDecimal price,@RequestParam String currency){
+        var q=quote(price,currency);
+        db.update("insert into materials(name,unit,price,currency,rate_id,kzt) values(?,?,?,?,?,?)",label(name,150),label(unit,30),price,currency,q.version(),q.kzt());
+    }
+    @PostMapping("/manager/workers/{id}/rate")
+    public void rate(@PathVariable long id,@RequestParam BigDecimal price,@RequestParam String currency){
+        var q=quote(price,currency);
+        check(db.update("update users set hourly_rate=? where id=? and role='CLEANER'",q.kzt(),id)==1,"Нет клинера");
+        db.update("insert into worker_rates(worker_id,price,currency,rate_id,kzt) values(?,?,?,?,?)",id,price,currency,q.version(),q.kzt());
+    }
+    @PostMapping("/manager/shifts/{id}/usage")
+    public void usage(@PathVariable long id,@RequestParam long materialId,@RequestParam BigDecimal qty,Principal p){
+        lock(id);
+        check(qty.signum()>0 && qty.scale()<=3 && qty.compareTo(BigDecimal.TEN.pow(9))<0,"Проверьте количество");
+        check(db.update("insert into material_usage(shift_id,material_id,qty,price,recorded_by) select ?,id,?,kzt,? from materials where id=?",id,qty,uid(p),materialId)==1,"Нет материала");
+    }
 }
