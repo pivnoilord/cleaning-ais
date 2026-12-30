@@ -163,4 +163,16 @@ public class ShiftController {
         check(db.queryForObject("select count(*) from work_logs l join shift_workers w on w.id=l.shift_worker_id where w.shift_id=? and ended_at is null",Long.class,id)==0,"Завершите работу всей бригады");
         db.update("update shifts set status='SUBMITTED' where id=?",id);
     }
+
+    @PostMapping("/manager/shifts/{id}/{decision:approve|return}")
+    public void review(@PathVariable long id,@PathVariable String decision,@RequestParam(required=false) String note,Principal p){
+        var row=lock(id);
+        boolean approve=decision.equals("approve");
+        String next=approve?"APPROVED":"REWORK";
+        String comment=approve?null:label(note,1000);
+        if(next.equals(row.get("status")) && Objects.equals(comment,row.get("note"))) return;
+        check("SUBMITTED".equals(row.get("status")),"Смена не отправлена");
+        db.update("insert into shift_reviews(shift_id,reviewer,reviewed_at,decision,note) values(?,?,?,?,?)",id,uid(p),LocalDateTime.now(ZoneOffset.UTC),next,comment);
+        db.update("update shifts set status=?,note=? where id=?",next,comment,id);
+    }
 }
