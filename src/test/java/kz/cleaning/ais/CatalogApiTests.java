@@ -7,6 +7,8 @@ import kz.cleaning.ais.catalog.CleaningObjectRepository;
 import kz.cleaning.ais.catalog.ClientRepository;
 import kz.cleaning.ais.catalog.ContractRepository;
 import kz.cleaning.ais.currency.CurrencyRateRepository;
+import kz.cleaning.ais.shift.ShiftRepository;
+import kz.cleaning.ais.shift.ShiftWorkerRepository;
 import kz.cleaning.ais.user.Role;
 import kz.cleaning.ais.user.User;
 import kz.cleaning.ais.user.UserRepository;
@@ -68,6 +70,12 @@ class CatalogApiTests {
     private CleaningObjectRepository cleaningObjectRepository;
 
     @Autowired
+    private ShiftWorkerRepository shiftWorkerRepository;
+
+    @Autowired
+    private ShiftRepository shiftRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -78,6 +86,8 @@ class CatalogApiTests {
 
     @BeforeEach
     void setUp() {
+        shiftWorkerRepository.deleteAll();
+        shiftRepository.deleteAll();
         cleaningObjectRepository.deleteAll();
         contractRepository.deleteAll();
         clientRepository.deleteAll();
