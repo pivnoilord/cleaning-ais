@@ -32,8 +32,8 @@ BEGIN
     INSERT INTO contracts(client_id, number, currency_code, starts_on, ends_on)
       VALUES (client_id_new, fixture.contract_number, 'RUB', current_date - 30, current_date + 365)
       RETURNING id INTO contract_id_new;
-    INSERT INTO cleaning_objects(contract_id, name, address, area_sqm, exit_price)
-      VALUES (contract_id_new, fixture.site_name, fixture.address, fixture.area, fixture.price) RETURNING id INTO site;
+    INSERT INTO cleaning_objects(contract_id, name, address, area_sqm, exit_price, price_currency)
+      VALUES (contract_id_new, fixture.site_name, fixture.address, fixture.area, fixture.price, 'RUB') RETURNING id INTO site;
     INSERT INTO site_tasks(object_id, name, mandatory) VALUES (site, 'Вымыть пол', true);
 
     FOR slot IN SELECT * FROM (VALUES
@@ -44,9 +44,9 @@ BEGIN
     ) AS shifts_demo(contract_number, status, starts_in)
     WHERE shifts_demo.contract_number = fixture.contract_number
     LOOP
-      INSERT INTO shifts(object_id, starts_at, ends_at, exit_price_rub, status, note)
+      INSERT INTO shifts(object_id, starts_at, ends_at, exit_price_rub, status, note, source_price, source_currency, source_rate)
         VALUES (site, demo_time + slot.starts_in, demo_time + slot.starts_in + interval '1 hour', fixture.price, slot.status,
-          CASE WHEN slot.status = 'REWORK' THEN 'Повторно вымойте пол у входа.' END)
+          CASE WHEN slot.status = 'REWORK' THEN 'Повторно вымойте пол у входа.' END, fixture.price, 'RUB', 1)
         RETURNING id INTO shift_id_new;
       INSERT INTO shift_workers(shift_id, worker_id, hourly_rate_snapshot)
         VALUES (shift_id_new, first_worker, CASE WHEN fixture.contract_number = 'AIS-DEMO-1800' THEN 500 ELSE 1500 END);

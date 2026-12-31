@@ -56,10 +56,20 @@ public class ShiftController {
         var ids=plan.workerIds();
         check(ids!=null && !ids.isEmpty() && !ids.contains(null) && new HashSet<>(ids).size()==ids.size(),"Проверьте состав бригады");
         check(plan.startsAt()!=null && plan.endsAt()!=null && plan.endsAt().isAfter(plan.startsAt()),"Проверьте время");
-        var site=one("select o.exit_price,c.currency_code from cleaning_objects o join contracts c on c.id=o.contract_id where o.id=?",plan.objectId());
-        var price=((BigDecimal)site.get("exit_price")).multiply(fx((String)site.get("currency_code"))).setScale(2,HALF_UP);
+        var site=one("select exit_price,price_currency from cleaning_objects where id=?",plan.objectId());
+        var source=(BigDecimal)site.get("exit_price");
+        var code=(String)site.get("price_currency");
+        Long rateId=null;
+        BigDecimal rate=BigDecimal.ONE;
+        if (!"RUB".equals(code)) {
+            var rates=db.queryForList("select id,rub_per_unit from currency_rates where currency_code=? order by effective_at desc,id desc limit 1",code);
+            check(!rates.isEmpty(),"Currency rate is not set");
+            rate=(BigDecimal)rates.getFirst().get("rub_per_unit");
+            rateId=((Number)rates.getFirst().get("id")).longValue();
+        }
+        var price=source.multiply(rate).setScale(2,HALF_UP);
         check(price.signum()>0 && price.precision()<=14,"Цена вне диапазона");
-        long id=insert("insert into shifts(object_id,starts_at,ends_at,exit_price_rub) values(?,?,?,?)",plan.objectId(),plan.startsAt(),plan.endsAt(),price);
+        long id=insert("insert into shifts(object_id,starts_at,ends_at,exit_price_rub,source_price,source_currency,source_rate,source_rate_id) values(?,?,?,?,?,?,?,?)",plan.objectId(),plan.startsAt(),plan.endsAt(),price,source,code,rate,rateId);
         for(long worker:ids)
             check(db.update("insert into shift_workers(shift_id,worker_id,hourly_rate_snapshot) select ?,id,hourly_rate from users where id=? and active and role='CLEANER' and hourly_rate is not null",id,worker)==1,"Клинер недоступен");
         db.update("insert into shift_tasks(shift_id,name,mandatory) select ?,name,mandatory from site_tasks where object_id=?",id,plan.objectId());
@@ -207,10 +217,34 @@ public class ShiftController {
         db.update("insert into worker_rates(worker_id,price,currency,rate_id,rub) values(?,?,?,?,?)",id,price,currency,q.version(),q.rub());
     }
     @PostMapping("/manager/shifts/{id}/usage")
-    public void usage(@PathVariable long id,@RequestParam long materialId,@RequestParam BigDecimal qty,Principal p){
+    public void usage(@PathVariable long id,@RequestParam long materialId,@RequestParam BigDecimal qty,
+            @RequestHeader(value="Idempotency-Key",required=false) String key,Principal p){
+        check(key != null,"Idempotency-Key is required");
         lock(id);
+        if (key != null) {
+            try { check(UUID.fromString(key).toString().equals(key),"Invalid request key"); }
+            catch (IllegalArgumentException ex) { throw new BadRequestException("Invalid request key"); }
+            var old=db.queryForList("select material_id,qty from material_usage where shift_id=? and request_key=?",id,key);
+            if (!old.isEmpty()) {
+                var item=old.getFirst();
+                check(((Number)item.get("material_id")).longValue()==materialId &&
+                      ((BigDecimal)item.get("qty")).compareTo(qty)==0,"Request key has different parameters");
+                return;
+            }
+        }
         check(qty.signum()>0 && qty.scale()<=3 && qty.compareTo(BigDecimal.TEN.pow(9))<0,"Проверьте количество");
-        check(db.update("insert into material_usage(shift_id,material_id,qty,price,recorded_by) select ?,id,?,rub,? from materials where id=?",id,qty,uid(p),materialId)==1,"Нет материала");
+        check(db.update("insert into material_usage(shift_id,material_id,qty,price,recorded_by,request_key) select ?,id,?,rub,?,? from materials where id=?",id,qty,uid(p),key,materialId)==1,"Нет материала");
+    }
+
+    // Managers can close an abandoned interval without impersonating a blocked cleaner.
+    @PostMapping("/manager/shifts/{id}/close-log")
+    public void closeLog(@PathVariable long id,@RequestParam long logId,@RequestParam LocalDateTime endedAt) {
+        lock(id);
+        var log=one("select l.* from work_logs l join shift_workers w on w.id=l.shift_worker_id where l.id=? and w.shift_id=? for update",logId,id);
+        var start=((java.sql.Timestamp)log.get("started_at")).toLocalDateTime();
+        check(log.get("ended_at")==null && endedAt.isAfter(start) && !endedAt.isAfter(LocalDateTime.now(ZoneOffset.UTC)),
+                "Invalid interval end");
+        db.update("update work_logs set ended_at=? where id=? and ended_at is null",endedAt,logId);
     }
 
     static class Totals {
@@ -231,11 +265,18 @@ public class ShiftController {
             @RequestParam(required=false) LocalDateTime to,@RequestParam(required=false) Long objectId,
             @RequestParam(defaultValue="RUB") String currency){
         var fx=fx(currency);
-        var rows=calendar(from,to,objectId);
+        check(from==null || to==null || from.isBefore(to),"Invalid reporting period");
+        // Revenue and materials are attributed to the shift start; labor is clipped
+        // to the actual interval intersection with the half-open reporting period.
+        var rows=calendar(null,null,objectId);
+        var selected=new ArrayList<Map<String,Object>>();
         var sum=new Totals();
         for(var row:rows){
             var t=new Totals();
-            if("APPROVED".equals(row.get("status"))) t.income=(BigDecimal)row.get("exit_price_rub");
+            var shiftStart=((java.sql.Timestamp)row.get("starts_at")).toLocalDateTime();
+            boolean inPeriod=(from==null || !shiftStart.isBefore(from)) && (to==null || shiftStart.isBefore(to));
+            boolean hasLabor=false;
+            if(inPeriod && "APPROVED".equals(row.get("status"))) t.income=(BigDecimal)row.get("exit_price_rub");
             var people=db.queryForList("select w.id,u.full_name as name,w.hourly_rate_snapshot as rate from shift_workers w join users u on u.id=w.worker_id where shift_id=?",row.get("id"));
             for(var person:people){
                 var times=db.queryForList("select started_at,ended_at from work_logs where shift_worker_id=? and ended_at is not null",person.get("id"));
@@ -243,7 +284,13 @@ public class ShiftController {
                 for(var log:times){
                     var start=((java.sql.Timestamp)log.get("started_at")).toLocalDateTime();
                     var end=((java.sql.Timestamp)log.get("ended_at")).toLocalDateTime();
-                    seconds=seconds.add(BigDecimal.valueOf(Duration.between(start,end).toNanos(),9));
+                    if(from!=null && start.isBefore(from)) start=from;
+                    if(to!=null && end.isAfter(to)) end=to;
+                    if(end.isAfter(start)) {
+                        hasLabor=true;
+                        var duration=Duration.between(start,end);
+                        seconds=seconds.add(BigDecimal.valueOf(duration.getSeconds())).add(BigDecimal.valueOf(duration.getNano(),9));
+                    }
                 }
                 var rate=(BigDecimal)person.get("rate");
                 var amount=seconds.multiply(rate).divide(BigDecimal.valueOf(3600),2,HALF_UP);
@@ -252,7 +299,9 @@ public class ShiftController {
                 person.put("amount",amount.divide(fx,2,HALF_UP));
                 t.labor=t.labor.add(amount);
             }
-            var items=db.queryForList("select m.name,m.unit,a.qty,a.price from material_usage a join materials m on m.id=a.material_id where shift_id=?",row.get("id"));
+            if(!inPeriod && !hasLabor) continue;
+            selected.add(row);
+            var items=inPeriod?db.queryForList("select m.name,m.unit,a.qty,a.price from material_usage a join materials m on m.id=a.material_id where shift_id=?",row.get("id")):new ArrayList<Map<String,Object>>();
             for(var item:items){
                 var price=(BigDecimal)item.get("price");
                 var amount=price.multiply((BigDecimal)item.get("qty")).setScale(2,HALF_UP);
@@ -270,6 +319,6 @@ public class ShiftController {
         }
         var total=new LinkedHashMap<String,Object>();
         sum.print(total,fx);
-        return Map.of("rows",rows,"total",total);
+        return Map.of("rows",selected,"total",total);
     }
 }

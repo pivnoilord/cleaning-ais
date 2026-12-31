@@ -36,6 +36,11 @@ public class CleaningObject {
     @Column(name = "exit_price", nullable = false, precision = 14, scale = 2)
     private BigDecimal exitPrice;
 
+    @Column(name = "price_currency", nullable = false, length = 3)
+    private String priceCurrency;
+
+    public String getPriceCurrency() { return priceCurrency; }
+
     protected CleaningObject() {
     }
 
@@ -45,6 +50,7 @@ public class CleaningObject {
         this.address = address;
         this.areaSqm = areaSqm;
         this.exitPrice = exitPrice;
+        this.priceCurrency = contract.getCurrency().getCode();
     }
 
     public Long getId() {
@@ -89,5 +95,6 @@ public class CleaningObject {
 
     public void setExitPrice(BigDecimal exitPrice) {
         this.exitPrice = exitPrice;
+        this.priceCurrency = contract.getCurrency().getCode();
     }
 }

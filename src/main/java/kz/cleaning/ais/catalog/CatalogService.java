@@ -152,11 +152,13 @@ public class CatalogService {
         String address = requireText(request.getAddress(), "Адрес объекта обязателен");
         BigDecimal area = normalizeArea(request.getAreaSqm());
         BigDecimal exitPrice = normalizeExitPrice(request.getExitPrice());
+        boolean reprice = !object.getContract().getId().equals(contract.getId()) ||
+                object.getExitPrice().compareTo(exitPrice) != 0;
         object.setContract(contract);
         object.setName(name);
         object.setAddress(address);
         object.setAreaSqm(area);
-        object.setExitPrice(exitPrice);
+        if (reprice) object.setExitPrice(exitPrice);
         return toObjectView(cleaningObjectRepository.save(object));
     }
 
@@ -269,7 +271,7 @@ public class CatalogService {
     private CleaningObjectView toObjectView(CleaningObject object) {
         Contract contract = object.getContract();
         Client client = contract.getClient();
-        Currency currency = contract.getCurrency();
+        Currency currency = currencyRepository.findById(object.getPriceCurrency()).orElseThrow();
         String currencyCode = currency.getCode();
         BigDecimal exitPrice = object.getExitPrice().setScale(2, RoundingMode.HALF_UP);
 

@@ -282,10 +282,10 @@ class CatalogApiTests {
                 .andExpect(jsonPath("$.contractNumber", is("D-001-A")))
                 .andExpect(jsonPath("$.contractStartsOn", is("2026-02-01")))
                 .andExpect(jsonPath("$.contractEndsOn", is("2026-03-01")))
-                .andExpect(jsonPath("$.currencyCode", is("EUR")))
-                .andExpect(jsonPath("$.currencySymbol", is("€")))
+                .andExpect(jsonPath("$.currencyCode", is("USD")))
+                .andExpect(jsonPath("$.currencySymbol", is("$")))
                 .andExpect(jsonPath("$.rateSet", is(false)))
-                .andExpect(jsonPath("$.rateNote", containsString("EUR")))
+                .andExpect(jsonPath("$.rateNote", containsString("USD")))
                 .andExpect(jsonPath("$.rateNote", containsString("не задан")));
 
         // Duplicate number on PUT (other contract) -> 400
@@ -645,8 +645,8 @@ class CatalogApiTests {
         mockMvc.perform(postJson(manager,"/api/currencies/USD/rates","{\"rubPerUnit\":100}")).andExpect(status().isOk());
         mockMvc.perform(postJson(manager,"/api/manager/materials","{}").param("name","Мыло").param("price","1").param("unit","л").param("currency","USD")).andExpect(status().isOk());
         String material=jdbcTemplate.queryForObject("select id from materials",Long.class).toString();
-        mockMvc.perform(postJson(manager,review+"usage","{}").param("materialId",material).param("qty","0")).andExpect(status().isBadRequest());
-        mockMvc.perform(postJson(manager,review+"usage","{}").param("materialId",material).param("qty","2")).andExpect(status().isOk());
+        mockMvc.perform(postJson(manager,review+"usage","{}").param("materialId",material).param("qty","0").header("Idempotency-Key",java.util.UUID.randomUUID().toString())).andExpect(status().isBadRequest());
+        mockMvc.perform(postJson(manager,review+"usage","{}").param("materialId",material).param("qty","2").header("Idempotency-Key",java.util.UUID.randomUUID().toString())).andExpect(status().isOk());
         mockMvc.perform(postJson(manager,"/api/currencies/USD/rates","{\"rubPerUnit\":200}")).andExpect(status().isOk());
         mockMvc.perform(get("/api/manager/report").session(manager.session())).andExpect(status().isOk())
             .andExpect(jsonPath("$.total.income").value(1800.0)).andExpect(jsonPath("$.total.cost").value(1200.0))
@@ -787,6 +787,49 @@ class CatalogApiTests {
                 (org.springframework.mock.web.MockHttpSession) result.getRequest().getSession(false);
         assertThat(session).isNotNull();
         return new LoginSession(session, csrf);
+    }
+
+
+    @Test
+    void revokedSessionCannotAccessManagerApi() throws Exception {
+        var manager=loginAs("manager","manager-pass");
+        jdbcTemplate.update("update users set active=false where login='manager'");
+        mockMvc.perform(get("/api/manager/report").session(manager.session()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void reportClipsLaborAtPeriodBoundary() throws Exception {
+        var manager=loginAs("manager","manager-pass");
+        long cleaner=userRepository.findByLogin("cleaner").orElseThrow().getId();
+        long shift=createShiftForCleaner(manager,cleaner);
+        jdbcTemplate.update("update shifts set starts_at=timestamp '2026-09-30 23:00', ends_at=timestamp '2026-10-01 01:00', status='APPROVED' where id=?",shift);
+        long assignment=jdbcTemplate.queryForObject("select id from shift_workers where shift_id=?",Long.class,shift);
+        jdbcTemplate.update("insert into work_logs(shift_worker_id,started_at,ended_at,kind) values(?,timestamp '2026-09-30 23:00',timestamp '2026-10-01 01:00','PRIMARY')",assignment);
+        mockMvc.perform(get("/api/manager/report").param("from","2026-10-01T00:00").param("to","2026-11-01T00:00").session(manager.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total.labor").value(1500.0))
+                .andExpect(jsonPath("$.total.income").value(0.0));
+        mockMvc.perform(get("/api/manager/report").param("from","2026-09-01T00:00").param("to","2026-10-01T00:00").session(manager.session()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total.labor").value(1500.0));
+    }
+
+    @Test
+    void materialUsageRetryIsIdempotent() throws Exception {
+        var manager=loginAs("manager","manager-pass");
+        long cleaner=userRepository.findByLogin("cleaner").orElseThrow().getId();
+        long shift=createShiftForCleaner(manager,cleaner);
+        jdbcTemplate.update("insert into materials(name,unit,price,currency,rub) values('Soap','L',100,'RUB',100)");
+        long material=jdbcTemplate.queryForObject("select id from materials where name='Soap'",Long.class);
+        String key=java.util.UUID.randomUUID().toString();
+        for(int i=0;i<2;i++) {
+            mockMvc.perform(postJson(manager,"/api/manager/shifts/"+shift+"/usage","")
+                    .param("materialId",String.valueOf(material)).param("qty","2").header("Idempotency-Key",key))
+                    .andExpect(status().isOk());
+        }
+        assertThat(jdbcTemplate.queryForObject("select count(*) from material_usage where shift_id=?",Long.class,shift)).isEqualTo(1L);
+        mockMvc.perform(postJson(manager,"/api/manager/shifts/"+shift+"/usage","")
+                .param("materialId",String.valueOf(material)).param("qty","3").header("Idempotency-Key",key))
+                .andExpect(status().isBadRequest());
     }
 
     private record Csrf(Cookie cookie, String token) {

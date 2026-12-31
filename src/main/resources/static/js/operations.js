@@ -13,9 +13,10 @@
   let root;
   let busy = false;
 
-  async function request(path, body) {
+  async function request(path, body, key) {
     const options = body === undefined ? {} : { method: "POST", body };
     if (typeof body === "string") options.headers = { "Content-Type": "application/json" };
+    if (key) options.headers = { ...options.headers, "Idempotency-Key": key };
     const response = await apiFetch(path, options);
     const data = await readJsonSafe(response);
     if (!response.ok) throw new Error(data?.error || "Не удалось выполнить запрос (" + response.status + ")");
@@ -75,7 +76,9 @@
     const running = s.logs.some(l => !l.ended_at);
     const logs = s.logs.map(l => {
       const worker = s.workers?.find(w => w.id === l.worker_id);
-      return `<li>${worker ? esc(worker.name) + " · " : ""}${l.kind === "REWORK" ? "Доработка · " : ""}${stamp(l.started_at)} — ${stamp(l.ended_at)}</li>`;
+      const close = !personal && !l.ended_at ? form(path + "close-log", hidden("logId", l.id)
+        + field("Конец интервала (UTC)", "endedAt", "datetime-local"), "Закрыть интервал", true) : "";
+      return `<li>${worker ? esc(worker.name) + " · " : ""}${l.kind === "REWORK" ? "Доработка · " : ""}${stamp(l.started_at)} — ${stamp(l.ended_at)}${close}</li>`;
     }).join("");
     const tasks = s.tasks.map(t => {
       const title = esc(t.name) + (t.mandatory ? " (обязательно)" : "");
@@ -221,7 +224,9 @@
         payload.delete("worker");
         payload.delete("shift");
         if (values.file && values.file.size > 5 * 1024 * 1024) throw new Error("Фото превышает 5 МиБ.");
-        await request(path, values.file ? payload : new URLSearchParams(payload));
+        // Retain the same key on a failed response so a retry cannot double-charge.
+        if (action === "usage" && !f.dataset.requestKey) f.dataset.requestKey = crypto.randomUUID();
+        await request(path, values.file ? payload : new URLSearchParams(payload), action === "usage" ? f.dataset.requestKey : undefined);
       }
       if (run === generation) {
         await render(view, "Сохранено", action === "add" || action === "remove");
